@@ -109,6 +109,7 @@ input[type=color]{width:48px;height:42px;border:1px solid var(--field);border-ra
 .seg button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
 
 .nestlv{display:grid;grid-template-columns:minmax(0,1.7fr) minmax(0,1fr);gap:10px}
+.nl-w{grid-column:1/-1}
 .ops{display:grid;gap:10px}
 .ops:empty{display:none}
 .op{border:1px solid var(--line);border-radius:12px;padding:8px 12px 12px;display:grid;gap:6px;background:var(--soft)}
@@ -250,9 +251,13 @@ a.btn{display:inline-flex;align-items:center;text-decoration:none;color:inherit}
       <label class="chk"><input type="checkbox" id="i-corn-on" data-k="corn.on"> Карниз под потолком</label>
       <select id="i-corn-pid" data-k="corn.pid" data-def="corn" data-show="corn.on" aria-label="Профиль карниза"></select>
       <label id="h-corn">Высота карниза по стене<span class="in"><input id="i-corn-hgt" data-k="corn.hgt" type="number" inputmode="numeric" min="10" max="600" step="1"><em>мм</em></span></label>
+      <div class="lab" data-show="corn.on">Цвет карниза</div>
+      <div class="seg" data-show="corn.on" data-col="corn" role="group" aria-label="Цвет карниза"><button type="button" data-v="mol">Как молдинги</button><button type="button" data-v="white">Белый</button><button type="button" data-v="wall">В цвет стены</button><button type="button" data-v="custom">Свой</button><input type="color" id="i-corn-custom" data-k="corn.custom" aria-label="Свой цвет карниза"></div>
       <label class="chk"><input type="checkbox" id="i-base-on" data-k="base.on"> Плинтус</label>
       <select id="i-base-pid" data-k="base.pid" data-def="base" data-show="base.on" aria-label="Профиль плинтуса"></select>
       <label id="h-base">Высота плинтуса<span class="in"><input id="i-base-hgt" data-k="base.hgt" type="number" inputmode="numeric" min="10" max="600" step="1"><em>мм</em></span></label>
+      <div class="lab" data-show="base.on">Цвет плинтуса</div>
+      <div class="seg" data-show="base.on" data-col="base" role="group" aria-label="Цвет плинтуса"><button type="button" data-v="mol">Как молдинги</button><button type="button" data-v="white">Белый</button><button type="button" data-v="wall">В цвет стены</button><button type="button" data-v="custom">Свой</button><input type="color" id="i-base-custom" data-k="base.custom" aria-label="Свой цвет плинтуса"></div>
     </section>
 
     <section class="grp">
@@ -576,7 +581,7 @@ const corOpts = p => {
 };
 
 const DEF = {W:3500, H:2700, wall:'#4d6469', mcol:'white', mcustom:'#d8c7a3',
-  corn:{on:true, pid:'', hgt:120}, base:{on:true, pid:'', hgt:100}, rail:{on:true, pid:'', h:900},
+  corn:{on:true, pid:'', hgt:120, col:'mol', custom:'#f3f1ec'}, base:{on:true, pid:'', hgt:100, col:'mol', custom:'#f3f1ec'}, rail:{on:true, pid:'', h:900},
   side:150, gap:150,
   up:{n:3, rhythm:'center', custom:'1:2:1', pid:'', mt:150, mb:150, nest:1, ipid:'', ioff:60, ipid2:'', ioff2:40, cor:'', icor:'', icor2:''},
   lo:{n:3, rhythm:'center', custom:'1:2:1', pid:'', mt:150, mb:150, nest:1, ipid:'', ioff:50, ipid2:'', ioff2:30, cor:'', icor:'', icor2:''},
@@ -1121,6 +1126,10 @@ const norm = (id, d) => ({id:String(id), art:String(d?.art ?? '').slice(0, 60), 
   url:/^https:\/\/[^\s"'<>]+$/.test(String(d?.url ?? '')) ? String(d.url).slice(0, 300) : ''});
 const sortCat = a => a.sort((x, y) => ORDER[x.type] - ORDER[y.type] || x.w - y.w || x.art.localeCompare(y.art));
 const tierName = k => !S.rail.on ? 'Рамки' : k === 'up' ? 'Верхний ярус' : 'Нижний ярус';
+const WHITE = '#f3f1ec';
+const molCol = () => S.mcol === 'wall' ? S.wall : S.mcol === 'custom' ? S.mcustom : WHITE;
+// The cornice and the skirting may differ from the moldings: white, the wall colour or a colour of their own.
+const partCol = r => { const c = S[r]?.col; return c === 'white' ? WHITE : c === 'wall' ? S.wall : c === 'custom' ? S[r].custom : molCol(); };
 const toast = s => { const t = $('#toast'); t.textContent = s; t.classList.add('on'); clearTimeout(tt); tt = setTimeout(() => t.classList.remove('on'), 2400); };
 const save = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch {} };
 
@@ -1217,8 +1226,8 @@ function compute(){
   const top = pc ? pc.w : 0, bot = H - (pb ? pb.w : 0), bands = [];
   const band = (p, y, h, o, name) => { let segs = [[0, W]]; for (const q of holes) if (q.occ.y < y + h && q.occ.y + q.occ.h > y) segs = subtract(segs, q.occ.x, q.occ.x + q.occ.w);
     const b = {p, y, h, o, name, segs:segs.filter(([s, e]) => e - s > 10)}; bands.push(b); return b; };
-  if (pc) band(pc, 0, pc.w, 'top', 'Карниз');
-  if (pb) band(pb, bot, pb.w, realPts(pb) ? 'top' : 'bottom', 'Плинтус');
+  if (pc) band(pc, 0, pc.w, 'top', 'Карниз').r = 'corn';
+  if (pb) band(pb, bot, pb.w, realPts(pb) ? 'top' : 'bottom', 'Плинтус').r = 'base';
   let zones = [['up', top, bot]], rail = null;
   if (pr){
     let rt = Math.round(H - num(S.rail.h) - pr.w / 2);
@@ -1265,7 +1274,7 @@ function compute(){
       });
     });
     if (narrow) warn.push(`${tierName(k)}: рамки не помещаются по ширине — уменьшите отступы или количество.`);
-    if (small) warn.push(`${tierName(k)}: внутренняя рамка не помещается — уменьшите отступ внутрь.`);
+    if (small) warn.push(`${tierName(k)}: внутренняя рамка не помещается — уменьшите зазор между рамками${S.rail.on ? ' или сделайте этот ярус одинарным в его параметрах' : ''}.`);
     if (S.fill) for (const o of hits){
       const ox = Math.round(o.occ.x), ow = Math.round(o.occ.w), fm = Math.max(min, 200); if (ow < fm) continue;
       const aB = Math.round(o.occ.y - gap); if (aB - y >= fm) frames.push({k, x:ox, y, w:ow, h:aB - y, p, ins:[], fill:'над проёмом'});
@@ -1323,14 +1332,14 @@ function draw(m){
   const padT = dims ? fs * 4.6 : fs * .8, padL = dims ? fs * 3.2 : fs * .8, padR = dims ? fs * 3.4 : fs * .8;
   const padB = dims ? fs * 1.4 + (lo.length ? fs * 2.2 : 0) + (holes.length ? fs * 2.2 : 0) : fs * 1.2;
   const vb = {x:-padL, y:-padT, w:W + padL + padR, h:H + padT + padB};
-  const base = S.mcol === 'wall' ? S.wall : S.mcol === 'custom' ? S.mcustom : '#f3f1ec';
+  const base = molCol();
   const used = new Map();
-  const g = (p, s) => { let u = used.get(p.id); if (!u) used.set(p.id, u = {i:used.size, p, s:new Set()}); u.s.add(s); return `url(#g${u.i}${s[0]})`; };
+  const g = (p, s, c = base) => { const k = p.id + '|' + c; let u = used.get(k); if (!u) used.set(k, u = {i:used.size, p, c, s:new Set()}); u.s.add(s); return `url(#g${u.i}${s[0]})`; };
 const off = p => Math.max(3, p.t * .4);
 // A cornice meets the wall at its lower edge: its shadow is only as deep as that edge.
 const boff = b => { const r = realPts(b.p); return r && b.o === 'top' ? Math.max(1.5, b.p.t * r[r.length - 1][1] * .4) : off(b.p); };
 const imgs = new Map(); let pats = '', pn = 0;
-const fill = (p, s, ox, oy) => { const t = texFor(p, s, base); if (!t) return g(p, s);
+const fill = (p, s, ox, oy, c = base) => { const t = texFor(p, s, c); if (!t) return g(p, s, c);
   let im = imgs.get(t.url); if (!im) imgs.set(t.url, im = {id:'ti' + imgs.size, ...t});
   const n = 'tp' + pn++; pats += `<pattern id="${n}" patternUnits="userSpaceOnUse" x="${ox}" y="${oy}" width="${t.w}" height="${t.h}"><use href="#${im.id}"/></pattern>`;
   return `url(#${n})`; };
@@ -1341,7 +1350,7 @@ const fill = (p, s, ox, oy) => { const t = texFor(p, s, base); if (!t) return g(
       + `<polygon points="${x},${y} ${x + q},${y + q} ${x + q},${Y - q} ${x},${Y}" fill="${fill(p, 'left', x, y)}"/>`
       + `<polygon points="${X},${y} ${X - q},${y + q} ${X - q},${Y - q} ${X},${Y}" fill="${fill(p, 'right', X - q, y)}"/>`; };
   let sh = '', mo = '', co = '', tx = '', dm = '';
-  for (const b of m.bands) for (const [s, e] of b.segs){ sh += `<rect x="${s}" y="${b.y + boff(b) * .6}" width="${e - s}" height="${b.h}"/>`; mo += `<rect x="${s}" y="${b.y}" width="${e - s}" height="${b.h}" fill="${fill(b.p, b.o, s, b.y)}"/>`; }
+  for (const b of m.bands) for (const [s, e] of b.segs){ sh += `<rect x="${s}" y="${b.y + boff(b) * .6}" width="${e - s}" height="${b.h}"/>`; mo += `<rect x="${s}" y="${b.y}" width="${e - s}" height="${b.h}" fill="${fill(b.p, b.o, s, b.y, b.r ? partCol(b.r) : base)}"/>`; }
   const cdefs = new Map();
   const cuse = (t, b, o) => { let d = cdefs.get(t); if (!d) cdefs.set(t, d = {id:'ci' + cdefs.size, w:b.w, h:b.h});
     return `<use href="#${d.id}${o ? 's' : ''}" x="${b.x + o}" y="${b.y + o}"/>`; };
@@ -1420,7 +1429,7 @@ const fill = (p, s, ox, oy) => { const t = texFor(p, s, base); if (!t) return g(
     dm = `<path class="dl" fill="none" stroke-width="${fs * .06}" d="${path}"/><g class="dm" font-family="Manrope, Arial, sans-serif" font-weight="600">${text}</g>`;
   }
   const defs = `<defs><linearGradient id="glass" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#e3ecf1"/><stop offset="1" stop-color="#b7c9d4"/></linearGradient><linearGradient id="wallg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${shade(S.wall, 1.05)}"/><stop offset="1" stop-color="${shade(S.wall, .92)}"/></linearGradient><filter id="blur"><feGaussianBlur stdDeviation="${Math.max(2, fs * .07)}"/></filter>`
-    + [...used.values()].map(u => [...u.s].map(s => `<linearGradient id="g${u.i}${s[0]}" ${GV[s]}>${stops(u.p, s, base).map(([o, c]) => `<stop offset="${o.toFixed(3)}" stop-color="${c}"/>`).join('')}</linearGradient>`).join('')).join('') + [...imgs.values()].map(m => `<image id="${m.id}" width="${m.w}" height="${m.h}" preserveAspectRatio="none" href="${m.url}"/>`).join('')
+    + [...used.values()].map(u => [...u.s].map(s => `<linearGradient id="g${u.i}${s[0]}" ${GV[s]}>${stops(u.p, s, u.c).map(([o, c]) => `<stop offset="${o.toFixed(3)}" stop-color="${c}"/>`).join('')}</linearGradient>`).join('')).join('') + [...imgs.values()].map(m => `<image id="${m.id}" width="${m.w}" height="${m.h}" preserveAspectRatio="none" href="${m.url}"/>`).join('')
     + [...cdefs].map(([t, d]) => `<image id="${d.id}" width="${d.w}" height="${d.h}" preserveAspectRatio="none" href="${t.url}"/><image id="${d.id}s" width="${d.w}" height="${d.h}" preserveAspectRatio="none" href="${t.sh}"/>`).join('') + pats + '</defs>';
   const inner = defs + `<rect x="0" y="0" width="${W}" height="${H}" fill="url(#wallg)"/>${op}<g filter="url(#blur)" fill="#000" fill-rule="evenodd" opacity=".3">${sh}</g><g stroke="rgba(0,0,0,.14)" stroke-width="${fs * .02}">${mo}</g>${co}${so}<rect class="fl" x="${-fs * .8}" y="${H}" width="${W + fs * 1.6}" height="${fs * .5}"/>${tx}${dm}`;
   return {vb, inner};
@@ -1492,6 +1501,10 @@ function summary(){
     : `${o.name}: ${fmt(o.w)} × ${fmt(o.h)} мм, ${fmt(o.x)} мм от левого края${o.t === 'window' ? `, низ на ${fmt(M.H - o.y - o.h)} мм от пола` : ''}`);
   if (M.pk) L.push(`Наличник: ${M.pk.art} ${M.pk.name}`);
   for (const b of M.bands) L.push(`${b.name}${b === M.rail ? ` (центр на ${fmt(M.H - b.y - b.h / 2)} мм от пола)` : ''}: ${b.p.custom ? `свой размер, высота ${b.p.w} мм` : `${b.p.art} ${b.p.name} (${b.p.w} мм)`}`);
+  const colW = (v, hex, pl) => v === 'white' ? (pl ? 'белые' : 'белый') : v === 'wall' ? 'в цвет стены' : v === 'custom' ? `свой цвет ${hex}` : 'как молдинги';
+  const aw = AETBY.get(String(S.wall).toLowerCase()), cl = [`стена — ${aw ? `${aw[0] ? aw[0] + '. ' : ''}${aw[1]} (Aeterna)` : `свой цвет ${S.wall}`}`, `молдинги — ${colW(S.mcol, S.mcustom, true)}`];
+  for (const b of M.bands) if (b.r) cl.push(`${b.name.toLowerCase()} — ${colW(S[b.r].col, S[b.r].custom)}`);
+  L.push(`Цвет: ${cl.join('; ')}`);
   for (const k of ['up', 'lo']){
     const fr = M.frames.filter(f => f.k === k); if (!fr.length) continue;
     const mm = new Map(); for (const f of fr){ const s = `${fmt(f.w)} × ${fmt(f.h)}`; mm.set(s, (mm.get(s) || 0) + 1); }
@@ -1561,7 +1574,7 @@ function renderOps(){
 function syncInputs(){
   renderOps();
   for (const el of $$('#panel [data-k]')){
-    if (el === document.activeElement || el.tagName === 'SELECT') continue;
+    if (el === document.activeElement || el.dataset.def || el.dataset.cp) continue;   // profile and corner lists are filled elsewhere
     const v = getPath(S, el.dataset.k);
     if (el.type === 'checkbox') el.checked = !!v; else el.value = v;
   }
@@ -1575,8 +1588,9 @@ function syncVis(){
   $('#opsExtra').hidden = !S.ops.some(o => o.type !== 'socket');
   for (const el of $$('[data-showge]')){ const [k, v] = el.dataset.showge.split('='); el.hidden = num(getPath(S, k)) < num(v); }
   for (const g of $$('[data-seg]')) for (const b of g.querySelectorAll('button')) b.setAttribute('aria-pressed', String(getPath(S, g.dataset.seg)) === b.dataset.v);
-  for (const k of ['up', 'lo']) $(`#lb-${k}-pid`).textContent = num(S[k].nest) > 1 ? 'Наружная рамка' : 'Профиль рамок';
-  syncBar();
+  for (const k of ['up', 'lo']){ $(`#lb-${k}-pid`).textContent = num(S[k].nest) > 1 ? 'Наружная рамка' : 'Профиль рамок'; $(`#lc-${k}-cor`).textContent = num(S[k].nest) > 1 ? 'Углы наружной' : 'Углы рамок'; }
+  syncBar(); syncTierCor();
+  for (const g of $$('[data-col]')) for (const b of g.querySelectorAll('button')) b.setAttribute('aria-pressed', String(b.dataset.v === (S[g.dataset.col].col || 'mol')));
   for (const r of ['corn', 'base']) $(`#h-${r}`).hidden = !(S[r].on && pick(S[r].pid, r).custom);
   $('#glueHint').textContent = `${(GL.mount[S.glue.mount] || GL.mount[1]).hint} ${(GL.joint[S.glue.joint] || GL.joint[1]).hint}`;
   for (const b of $$('[data-add]')) b.disabled = S.ops.length >= 12;
@@ -1624,7 +1638,8 @@ function syncBar(){
     if (sel.dataset.key !== key){ sel.innerHTML = corOpts(p); sel.dataset.key = key; }
     sel.value = ch.includes(T[f]) ? T[f] : '';
   });
-  const tiers = ['up', 'lo'].filter(t => t === 'up' || S.rail.on), diff = tiers.some(t => num(S[t].nest) !== n);
+  const lvF = [['pid', 'cor'], ['ipid', 'icor'], ['ipid2', 'icor2']].slice(0, n).flat();
+  const tiers = ['up', 'lo'].filter(t => (t === 'up' || S.rail.on) && num(S[t].n) > 0), diff = tiers.some(t => num(S[t].nest) !== n || lvF.some(f => String(S[t][f]) !== String(T[f])));
   const h = $('#fb-hint');
   h.hidden = !(n > 1 || diff || hasCor);
   h.textContent = diff ? 'Ярусы сейчас настроены по-разному — изменение здесь применится к обоим. Тонкая настройка каждого яруса — в параметрах ниже.'
@@ -1632,6 +1647,17 @@ function syncBar(){
       + (hasCor ? 'Угловые элементы стоят в каждом углу, молдинг к ним режут прямо, без запила.' : '');
 }
 function barSet(f, v){ for (const t of ['up', 'lo']) S[t][f] = v; }
+/* corner selects of each tier in the panel: the lower tier may go without corners while the upper has them */
+function syncTierCor(){
+  for (const sel of $$('#tiers select[data-cp]')){
+    const [k, f] = sel.dataset.k.split('.'), p = pick(S[k][sel.dataset.cp], sel.dataset.role), ch = corChoices(p);
+    if (f !== 'cor') sel.closest('label').hidden = !ch.length;
+    if (sel === document.activeElement) continue;
+    const key = `${p?.id}|${ch.length}|${catList().length}`;
+    if (sel.dataset.key !== key){ sel.innerHTML = corOpts(p); sel.dataset.key = key; }
+    sel.value = ch.includes(S[k][f]) ? S[k][f] : '';
+  }
+}
 
 function commit(){
   const j = JSON.stringify(S);
@@ -1665,13 +1691,16 @@ const tierHTML = (k, title) => `<section class="grp"${k === 'lo' ? ' data-show="
   <div class="lab">Рамка в рамке</div>
   <div class="seg" data-seg="${k}.nest"><button type="button" data-v="1">Одинарная</button><button type="button" data-v="2">Двойная</button><button type="button" data-v="3">Тройная</button></div>
   <label><span id="lb-${k}-pid">Профиль рамок</span><select id="i-${k}-pid" data-k="${k}.pid" data-def="frame"></select></label>
+  <label><span id="lc-${k}-cor">Углы рамок</span><select id="i-${k}-cor" data-k="${k}.cor" data-cp="pid" data-role="frame"></select></label>
   <div class="nestlv" data-showge="${k}.nest=2">
     <label>Внутренняя рамка<select id="i-${k}-ipid" data-k="${k}.ipid" data-def="inner"></select></label>
     <label>Зазор<span class="in"><input id="i-${k}-ioff" data-k="${k}.ioff" type="number" inputmode="numeric" step="5" title="Расстояние от наружной рамки до внутренней"><em>мм</em></span></label>
+    <label class="nl-w">Углы внутренней<select id="i-${k}-icor" data-k="${k}.icor" data-cp="ipid" data-role="inner"></select></label>
   </div>
   <div class="nestlv" data-showge="${k}.nest=3">
     <label>Третья рамка<select id="i-${k}-ipid2" data-k="${k}.ipid2" data-def="inner2"></select></label>
     <label>Зазор<span class="in"><input id="i-${k}-ioff2" data-k="${k}.ioff2" type="number" inputmode="numeric" step="5" title="Расстояние от внутренней рамки до третьей"><em>мм</em></span></label>
+    <label class="nl-w">Углы третьей<select id="i-${k}-icor2" data-k="${k}.icor2" data-cp="ipid2" data-role="inner2"></select></label>
   </div>
   <div class="row2">
     <label>Отступ сверху<span class="in"><input id="i-${k}-mt" data-k="${k}.mt" type="number" inputmode="numeric" step="10"><em>мм</em></span></label>
@@ -1758,8 +1787,14 @@ panel.addEventListener('input', e => {
   if (el.type === 'checkbox') v = el.checked;
   else if (el.type === 'number'){ if (el.value === '') return; v = num(el.value); }
   else v = el.value;
+  if (el.dataset.cp && v.startsWith('mol:')){   // switch this tier's level to a profile that has corner elements
+    const q = catList().find(x => x.id === v.slice(4)); if (!q) return;
+    const t = k.split('.')[0]; S[t][el.dataset.cp] = q.id; setPath(S, k, corChoices(q)[0] || '');
+    el.blur(); syncInputs(); update(); return;
+  }
   setPath(S, k, v);
   if (k === 'mcustom') S.mcol = 'custom';
+  if (k === 'corn.custom' || k === 'base.custom') S[k.split('.')[0]].col = 'custom';
   update();
 });
 panel.addEventListener('change', e => { if (e.target.dataset.k) commit(); });
@@ -1780,6 +1815,8 @@ panel.addEventListener('click', e => {
   if (dl_){ S.ops.splice(+dl_.dataset.del, 1); syncInputs(); update(); commit(); return; }
   const sg = e.target.closest('[data-seg] button');
   if (sg){ setPath(S, sg.parentElement.dataset.seg, num(sg.dataset.v)); syncInputs(); update(); commit(); return; }
+  const pcb = e.target.closest('[data-col] button');
+  if (pcb){ S[pcb.parentElement.dataset.col].col = pcb.dataset.v; update(); commit(); return; }
   const mc = e.target.closest('#mcol button');
   if (mc){ S.mcol = mc.dataset.v; update(); commit(); }
 });
