@@ -260,6 +260,25 @@ a.btn{display:inline-flex;align-items:center;text-decoration:none;color:inherit}
     </section>
 
     <section class="grp">
+      <h3>Клей</h3>
+      <label class="chk"><input type="checkbox" id="i-glue-on" data-k="glue.on"> Считать клей в заказ</label>
+      <div data-show="glue.on" class="grp" style="border:0;padding:0">
+        <div class="lab">Клей к стене</div>
+        <div class="seg" data-seg="glue.mount"><button type="button" data-v="1">Универсальный</button><button type="button" data-v="2">Монтажный</button></div>
+        <div class="lab">Клей для стыков</div>
+        <div class="seg" data-seg="glue.joint"><button type="button" data-v="1">Стыковочный SMP</button><button type="button" data-v="2">Стыковочный PU</button></div>
+        <div class="lab">Фасовка стыковочного</div>
+        <div class="seg" data-seg="glue.pack"><button type="button" data-v="0">Как выгоднее</button><button type="button" data-v="60">Тубы 60 мл</button><button type="button" data-v="290">Картриджи 290 мл</button></div>
+        <p class="mute small" style="margin:0" id="glueHint"></p>
+        <div class="row2">
+          <label>Картридж 290 мл к стене — на<span class="in"><input id="i-glue-mrate" data-k="glue.mrate" type="number" inputmode="decimal" min="1" max="500" step="1"><em>м</em></span></label>
+          <label>Туба стыковочного 60 мл — на<span class="in"><input id="i-glue-jrate" data-k="glue.jrate" type="number" inputmode="decimal" min="1" max="500" step="1"><em>м</em></span></label>
+        </div>
+        <p class="mute small" style="margin:0">Нормы для молдинга шириной до 5 см — из таблицы «Ожидаемый расход клея» в инструкции по монтажу молдинга Европласт: картридж монтажного или универсального — на 30–36 м (берём 30), туба стыковочного 60 мл — на 52 м. Чем шире профиль, тем больше клея: до 10 см — вдвое, до 15 см — втрое. Стыковочный считается по числу стыков: углы рамок и сращивания планок.</p>
+      </div>
+    </section>
+
+    <section class="grp">
       <h3>Расчёт и вид</h3>
       <div class="row2">
         <label>Пропил пилы<span class="in"><input id="i-kerf" data-k="kerf" type="number" inputmode="numeric" min="0" max="20" step="1"><em>мм</em></span></label>
@@ -420,6 +439,7 @@ const DEF = {W:3500, H:2700, wall:'#3f5a73', mcol:'white', mcustom:'#d8c7a3',
   up:{n:3, rhythm:'center', custom:'1:2:1', pid:'', mt:150, mb:150, nest:1, ipid:'', ioff:60, ipid2:'', ioff2:40},
   lo:{n:3, rhythm:'center', custom:'1:2:1', pid:'', mt:150, mb:150, nest:1, ipid:'', ioff:50, ipid2:'', ioff2:30},
   ops:[], casing:{on:false, pid:''}, fill:true,
+  glue:{on:true, mount:1, joint:1, pack:0, mrate:30, jrate:52},
   kerf:3, dims:true};
 const KEY = 'molding-layout:v1';
 const OPN = {door:'Дверь', window:'Окно', socket:'Розетка'};
@@ -628,6 +648,42 @@ function pack(pieces, L, kerf){
   return bars;
 }
 
+/* Evroplast glue (evroplast.ru/adhesive, prices 15.12.2026). Rates per profile up to 5 cm wide; wider profiles need proportionally more. */
+const GL = {
+  mount:{
+    1:{art:'E04.U.290', name:'Клей Европласт универсальный', ml:290, price:998, hint:'Универсальный — для любых стен, интерьер и фасад; молдинг до 100 мм держит без гвоздей.'},
+    2:{art:'E01.M.290', name:'Клей Европласт Монтажный', ml:290, price:498, hint:'Монтажный — для пористых стен (гипс, штукатурка, шпаклёвка); изделие сутки придерживают финишными гвоздями.'}},
+  joint:{
+    1:{name:'Клей Европласт стыковочный SMP', hint:'SMP — стык можно поправить, клей не расширяется.', s:{art:'E03.S.60', ml:60, price:520}, l:{art:'E02.S.290', ml:290, price:1399}},
+    2:{name:'Клей Европласт стыковочный PU', hint:'PU — полиуретановый, стык шлифуют через 4 часа.', s:{art:'E13.S.60', ml:60, price:520}, l:{art:'E12.S.290', ml:290, price:1399}}}
+};
+const bandK = w => Math.max(1, Math.ceil(w / 50));
+const upN = x => Math.max(0, Math.ceil(x - 1e-6));
+const meters = m => m.toLocaleString('ru-RU', {maximumFractionDigits:1});
+const ml = x => fmt(Math.max(5, Math.ceil(x / 5 - 1e-6) * 5)) + ' мл';
+function calcGlue(spec){
+  const G = S.glue; if (!G.on || !spec.length) return null;
+  const mr = clamp(num(G.mrate) || 30, 1, 500), jr = clamp(num(G.jrate) || 52, 1, 500);
+  let mml = 0, jml = 0, joints = 0, m = 0;
+  for (const g of spec){ const k = bandK(g.p.w), len = g.total / 1000; m += len; mml += len * 290 * k / mr; joints += g.joints; jml += g.joints * 120 * k / jr; }
+  const A = GL.mount[G.mount] || GL.mount[1], J = GL.joint[G.joint] || GL.joint[1], rows = [];
+  const n = Math.max(1, upN(mml / A.ml));
+  rows.push({art:A.art, name:`${A.name} ${A.ml} мл`, n, price:A.price, unit:`${plural(n, 'картридж', 'картриджа', 'картриджей')} по ${A.ml} мл`,
+    what:`к стене: ≈ ${ml(mml)} на ${meters(m)} пог. м`});
+  if (joints){
+    const pk = num(G.pack);
+    const opts = pk === 60 ? [[0, Math.max(1, upN(jml / 60))]] : pk === 290 ? [[Math.max(1, upN(jml / 290)), 0]]
+      : Array.from({length:upN(jml / 290) + 1}, (_, l) => [l, l * 290 >= jml ? 0 : upN((jml - l * 290) / 60)]);
+    let best = null;
+    for (const [l, s] of opts){ const c = l * J.l.price + s * J.s.price; if (l + s && (!best || c < best.c)) best = {l, s, c}; }
+    const what = `${joints} ${plural(joints, 'стык', 'стыка', 'стыков')} — углы рамок и сращивания, ≈ ${ml(jml)}`;
+    for (const [q, t] of [[best.l, J.l], [best.s, J.s]]) if (q) rows.push({art:t.art, name:`${J.name} ${t.ml} мл`, n:q, price:t.price,
+      unit:`${t.ml === 60 ? plural(q, 'туба', 'тубы', 'туб') : plural(q, 'картридж', 'картриджа', 'картриджей')} по ${t.ml} мл`, what});
+  }
+  for (const r of rows) r.cost = r.n * r.price;
+  return {rows, mml, jml, joints, m, n:rows.reduce((a, r) => a + r.n, 0), cost:rows.reduce((a, r) => a + r.cost, 0)};
+}
+
 const subtract = (segs, a, b) => segs.flatMap(sg => { const [s, e] = sg; if (b <= s || a >= e) return [sg]; const out = []; if (a > s) out.push([s, a, sg[2], false]); if (b < e) out.push([b, e, false, sg[3]]); return out; });
 const hit = (a, b) => a.x < b.x + b.w && a.x + a.w > b.x && a.y < b.y + b.h && a.y + a.h > b.y;
 const inside = (a, b) => a.x >= b.x && a.y >= b.y && a.x + a.w <= b.x + b.w && a.y + a.h <= b.y + b.h;
@@ -711,14 +767,16 @@ function compute(){
       warn.push(`${s.name} попадает на молдинг — сдвиньте её или рамку.`);
   }
   const groups = new Map();
-  const add = (p, len, what) => { let g = groups.get(p.id); if (!g) groups.set(p.id, g = {p, pieces:[]}); const parts = split(Math.round(len), p.len); for (const l of parts) g.pieces.push({len:l, what, joint:parts.length > 1}); };
+  /* joints = glued end faces: splices where a run is longer than a plank, plus mitred corners */
+  const add = (p, len, what) => { let g = groups.get(p.id); if (!g) groups.set(p.id, g = {p, pieces:[], joints:0}); const parts = split(Math.round(len), p.len); g.joints += parts.length - 1; for (const l of parts) g.pieces.push({len:l, what, joint:parts.length > 1}); return g; };
   for (const b of bands) for (const [s, e] of b.segs) add(b.p, e - s, b.name.toLowerCase());
-  for (const f of frames){ for (const L of [f.w, f.w, f.h, f.h]) add(f.p, L, f.ins.length ? 'наружная рамка' : 'рамка'); for (const r of f.ins) for (const L of [r.w, r.w, r.h, r.h]) add(r.p, L, 'внутренняя рамка'); }
-  if (pk) for (const o of holes) for (const L of o.t === 'door' ? [o.w + 2 * c, o.h + c, o.h + c] : [o.w + 2 * c, o.w + 2 * c, o.h + 2 * c, o.h + 2 * c]) add(pk, L, 'наличник');
+  for (const f of frames){ let g; for (const L of [f.w, f.w, f.h, f.h]) g = add(f.p, L, f.ins.length ? 'наружная рамка' : 'рамка'); g.joints += 4;
+    for (const r of f.ins){ for (const L of [r.w, r.w, r.h, r.h]) g = add(r.p, L, 'внутренняя рамка'); g.joints += 4; } }
+  if (pk) for (const o of holes){ let g; for (const L of o.t === 'door' ? [o.w + 2 * c, o.h + c, o.h + c] : [o.w + 2 * c, o.w + 2 * c, o.h + 2 * c, o.h + 2 * c]) g = add(pk, L, 'наличник'); g.joints += o.t === 'door' ? 2 : 4; }
   const kerf = clamp(num(S.kerf), 0, 20);
   const spec = [...groups.values()].map(g => { const bars = pack(g.pieces, g.p.len, kerf), total = g.pieces.reduce((a, b) => a + b.len, 0);
     return {...g, bars, total, cost:bars.length * g.p.price, waste:bars.length ? 1 - total / (bars.length * g.p.len) : 0}; });
-  return {W, H, top, bot, rail, bands, frames, spec, warn, ops, pk};
+  return {W, H, top, bot, rail, bands, frames, spec, warn, ops, pk, glue:calcGlue(spec)};
 }
 
 function draw(m){
@@ -816,25 +874,29 @@ function update(){
   renderFigs(); renderSpec(); syncVis(); save();
 }
 
-const totals = () => ({bars:M.spec.reduce((a, g) => a + g.bars.length, 0), m:M.spec.reduce((a, g) => a + g.total, 0) / 1000, sum:M.spec.reduce((a, g) => a + g.cost, 0)});
+const totals = () => ({bars:M.spec.reduce((a, g) => a + g.bars.length, 0), m:M.spec.reduce((a, g) => a + g.total, 0) / 1000, sum:M.spec.reduce((a, g) => a + g.cost, 0),
+  gn:M.glue ? M.glue.n : 0, gsum:M.glue ? M.glue.cost : 0});
 
 const roles = g => [...new Set(g.pieces.map(x => x.what))].join(', ');
 const lenTxt = l => l % 1000 === 0 ? `${l / 1000} м` : `${fmt(l)} мм`;
 function renderFigs(){
-  const {bars, m, sum} = totals(), nf = M.frames.length, ni = M.frames.reduce((a, f) => a + f.ins.length, 0);
+  const {bars, m, sum, gn, gsum} = totals(), all = sum + gsum, nf = M.frames.length, ni = M.frames.reduce((a, f) => a + f.ins.length, 0);
   const lens = new Set(M.spec.map(g => g.p.len)), noPrice = M.spec.filter(g => !g.p.price);
   $('#figs').innerHTML = [
     [nf, plural(nf, 'рамка', 'рамки', 'рамок') + (ni ? `, внутри них ещё ${ni}` : ' на стене')],
     [bars, `${plural(bars, 'планка', 'планки', 'планок')} всего${lens.size === 1 ? ` по ${lenTxt([...lens][0])}` : ''}`],
-    [m.toLocaleString('ru-RU', {maximumFractionDigits:1}), 'пог. м — длина всех отрезков'],
-    [sum ? money(sum) : '—', !sum ? 'цены не указаны' : noPrice.length ? `без ${noPrice.map(g => g.p.custom ? g.p.name.toLowerCase() + 'а' : g.p.art).join(' и ')} — нет цены` : 'по ценам каталога']]
+    [meters(m), 'пог. м — длина всех отрезков'],
+    [all ? money(all) : '—', !sum ? (gsum ? 'только клей — у молдингов нет цен' : 'цены не указаны')
+      : (noPrice.length ? `без ${noPrice.map(g => g.p.custom ? g.p.name.toLowerCase() + 'а' : g.p.art).join(' и ')} — нет цены` : 'по ценам каталога') + (gsum ? ', с клеем' : '')]]
     .map(([b, s], i) => `<div class="fig${i === 3 ? ' sum' : ''}"><b>${b}</b><span>${s}</span></div>`).join('');
   $('#order').hidden = !M.spec.length;
   $('#order').innerHTML = `<div class="ord-h"><b>Что заказать</b><button type="button" id="toSpec">Отрезки и раскрой ↓</button></div>`
     + M.spec.map(g => `<div class="ord-r"><div><b>${esc(g.p.art || '—')}</b> ${esc(g.p.name)} · ${g.p.w} мм<small>${esc(roles(g))}</small></div>`
       + `<div class="ord-q"><b>${g.bars.length} шт</b><small>планки по ${lenTxt(g.p.len)}</small></div>`
       + `<div class="ord-s">${g.p.price ? money(g.cost) : '—'}<small>${g.p.price ? `${money(g.p.price)} за шт` : 'нет цены'}</small></div></div>`).join('')
-    + `<div class="ord-r ord-t"><div>Итого</div><div class="ord-q">${bars} шт</div><div class="ord-s">${sum ? money(sum) : '—'}</div></div>`;
+    + (M.glue ? M.glue.rows.map(r => `<div class="ord-r ord-g"><div><b>${r.art}</b> ${esc(r.name)}<small>${esc(r.what)}</small></div>`
+      + `<div class="ord-q"><b>${r.n} шт</b><small>${r.unit}</small></div><div class="ord-s">${money(r.cost)}<small>${money(r.price)} за шт</small></div></div>`).join('') : '')
+    + `<div class="ord-r ord-t"><div>Итого</div><div class="ord-q">${bars} шт${gn ? `<small>+ клей ${gn} шт</small>` : ''}</div><div class="ord-s">${all ? money(all) : '—'}</div></div>`;
   $('#warn').hidden = !M.warn.length; $('#warn').textContent = M.warn.join(' ');
   $('#demoNote').hidden = !isDemo();
 }
@@ -846,7 +908,9 @@ function renderSpec(){
     return `<tr><td><b>${esc(g.p.art || '—')}</b> ${esc(g.p.name)}<small>${TYPES[g.p.type]} ${g.p.w} мм · планка ${fmt(g.p.len)} мм${g.p.price ? ` · ${money(g.p.price)}` : ''}</small></td>`
       + `<td>${cuts}${g.pieces.some(x => x.joint) ? '<small>Есть стыки: элемент длиннее планки</small>' : ''}</td>`
       + `<td class="n"><b>${g.bars.length}</b><small>отход ${Math.round(g.waste * 100)} %</small></td><td class="n">${g.p.price ? money(g.cost) : '—'}</td></tr>`;
-  }).join('') || '<tr><td colspan="4">Нет элементов — добавьте рамки, карниз или плинтус.</td></tr>';
+  }).join('') + (M.glue ? M.glue.rows.map(r => `<tr><td><b>${r.art}</b> ${esc(r.name)}<small>Клей · ${money(r.price)} за шт</small></td><td>${esc(r.what)}</td>`
+      + `<td class="n"><b>${r.n}</b><small>${r.unit}</small></td><td class="n">${money(r.cost)}</td></tr>`).join('') : '')
+    || '<tr><td colspan="4">Нет элементов — добавьте рамки, карниз или плинтус.</td></tr>';
   const by = {};
   for (const f of M.frames){ const mm = by[f.k] ||= new Map(); const s = `${fmt(f.w)} × ${fmt(f.h)} мм` + f.ins.map(r => `, внутри ${fmt(r.w)} × ${fmt(r.h)}`).join('') + (f.fill ? ` (${f.fill})` : ''); mm.set(s, (mm.get(s) || 0) + 1); }
   $('#sizes').innerHTML = Object.entries(by).map(([k, mm]) => `<div class="sz"><b>${tierName(k)}</b>${[...mm].map(([s, c]) => `<span>${s}${c > 1 ? ` — ${c} шт` : ''}</span>`).join('')}</div>`).join('') || '<p class="mute">Рамок нет.</p>';
@@ -869,8 +933,9 @@ function summary(){
   }
   L.push('', 'Материал:');
   for (const g of M.spec) L.push(`${g.p.art} ${g.p.name}, ${g.p.w} мм (${roles(g)}) — ${g.bars.length} ${plural(g.bars.length, 'планка', 'планки', 'планок')} по ${fmt(g.p.len)} мм${g.p.price ? ` = ${money(g.cost)}` : ''}`);
-  const t = totals();
-  L.push('', `Итого: ${t.bars} ${plural(t.bars, 'планка', 'планки', 'планок')}, ${t.m.toLocaleString('ru-RU', {maximumFractionDigits:1})} пог. м${t.sum ? `, ${money(t.sum)}` : ''}`);
+  if (M.glue){ L.push('', 'Клей:'); for (const r of M.glue.rows) L.push(`${r.art} ${r.name} — ${r.n} шт = ${money(r.cost)} (${r.what})`); }
+  const t = totals(), all = t.sum + t.gsum;
+  L.push('', `Итого: ${t.bars} ${plural(t.bars, 'планка', 'планки', 'планок')}, ${meters(t.m)} пог. м${t.gn ? `, клей ${t.gn} шт` : ''}${all ? `, ${money(all)}` : ''}`);
   return L.join('\n');
 }
 
@@ -892,7 +957,7 @@ async function makePNG(){
   x.fillStyle = '#15171a'; x.font = '600 56px "Cormorant Garamond", Georgia, serif'; x.fillText('Раскладка молдингов', pad, pad + 30);
   x.drawImage(img, pad, pad + 70, PW, h);
   x.font = '500 28px Manrope, Arial, sans-serif';
-  lines.forEach((t, i) => { x.fillStyle = /^(Материал|Итого)/.test(t) ? '#0b5d63' : '#15171a'; x.fillText(t, pad, pad + 70 + h + 60 + i * lh); });
+  lines.forEach((t, i) => { x.fillStyle = /^(Материал|Клей:|Итого)/.test(t) ? '#0b5d63' : '#15171a'; x.fillText(t, pad, pad + 70 + h + 60 + i * lh); });
   return new Promise((res, rej) => c.toBlob(b => b ? res(b) : rej(new Error('blob')), 'image/png'));
 }
 
@@ -942,6 +1007,7 @@ function syncVis(){
   for (const k of ['up', 'lo']) $(`#lb-${k}-pid`).textContent = num(S[k].nest) > 1 ? 'Наружная рамка' : 'Профиль рамок';
   syncBar();
   for (const r of ['corn', 'base']) $(`#h-${r}`).hidden = !(S[r].on && pick(S[r].pid, r).custom);
+  $('#glueHint').textContent = `${(GL.mount[S.glue.mount] || GL.mount[1]).hint} ${(GL.joint[S.glue.joint] || GL.joint[1]).hint}`;
   for (const b of $$('[data-add]')) b.disabled = S.ops.length >= 12;
   for (const b of $$('#mcol button')) b.setAttribute('aria-pressed', b.dataset.v === S.mcol);
   for (const b of $$('#wallSw button')) b.setAttribute('aria-pressed', b.dataset.c.toLowerCase() === String(S.wall).toLowerCase());
