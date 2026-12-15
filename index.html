@@ -193,7 +193,7 @@ a.btn{display:inline-flex;align-items:center;text-decoration:none;color:inherit}
       </div>
       <div class="fb-sel">
         <label><span id="fb-l1">Профиль рамки</span><select id="fb-pid" data-fb="pid" data-k="up.pid" data-def="frame"></select></label>
-        <label>Углы рамки<select id="fb-cor" data-fb="cor"></select></label>
+        <label><span id="fb-l2">Углы рамки</span><select id="fb-cor" data-fb="cor"></select></label>
         <label data-fblv="2">Внутренняя рамка<select id="fb-ipid" data-fb="ipid" data-k="up.ipid" data-def="inner"></select></label>
         <label data-fblv="2" data-cor>Углы внутренней<select id="fb-icor" data-fb="icor"></select></label>
         <label data-fblv="2" class="fb-gap">Зазор между ними<span class="in"><input id="fb-ioff" data-fb="ioff" type="number" inputmode="numeric" min="0" step="5"><em>мм</em></span></label>
@@ -1621,6 +1621,7 @@ function syncBar(){
   for (const b of $$('#fbNest button')) b.setAttribute('aria-pressed', String(n) === b.dataset.v);
   for (const el of $$('#fbar [data-fblv]')) el.hidden = n < num(el.dataset.fblv);
   $('#fb-l1').textContent = n > 1 ? 'Наружная рамка' : 'Профиль рамки';
+  $('#fb-l2').textContent = n > 1 ? 'Углы наружной' : 'Углы рамки';
   let fill = false;
   for (const el of $$('#fbar [data-fb]')){
     const f = el.dataset.fb;
@@ -1631,7 +1632,6 @@ function syncBar(){
   let hasCor = false;
   [['cor', 'pid', 'frame'], ['icor', 'ipid', 'inner'], ['icor2', 'ipid2', 'inner2']].forEach(([f, pf, role], i) => {
     const sel = $(`#fb-${f}`), p = pick(T[pf], role), ch = corChoices(p);
-    if (i && !ch.length) sel.closest('label').hidden = true;
     if (i < n && ch.includes(T[f])) hasCor = true;
     if (sel === document.activeElement) return;
     const key = `${p?.id}|${ch.length}|${catList().length}`;
@@ -1647,11 +1647,16 @@ function syncBar(){
       + (hasCor ? 'Угловые элементы стоят в каждом углу, молдинг к ним режут прямо, без запила.' : '');
 }
 function barSet(f, v){ for (const t of ['up', 'lo']) S[t][f] = v; }
+const LVL = {pid:['cor', 'frame'], ipid:['icor', 'inner'], ipid2:['icor2', 'inner2']};
+/* After a profile change in tier t: corners that were on stay on, with the new profile's own elements. */
+function keepCor(t, pf){
+  const [cf, role] = LVL[pf], T = S[t]; if (!T[cf]) return;
+  const ch = corChoices(pick(T[pf], role)); if (!ch.includes(T[cf])) T[cf] = ch[0] || '';
+}
 /* corner selects of each tier in the panel: the lower tier may go without corners while the upper has them */
 function syncTierCor(){
   for (const sel of $$('#tiers select[data-cp]')){
     const [k, f] = sel.dataset.k.split('.'), p = pick(S[k][sel.dataset.cp], sel.dataset.role), ch = corChoices(p);
-    if (f !== 'cor') sel.closest('label').hidden = !ch.length;
     if (sel === document.activeElement) continue;
     const key = `${p?.id}|${ch.length}|${catList().length}`;
     if (sel.dataset.key !== key){ sel.innerHTML = corOpts(p); sel.dataset.key = key; }
@@ -1794,6 +1799,7 @@ panel.addEventListener('input', e => {
   }
   setPath(S, k, v);
   if (k === 'mcustom') S.mcol = 'custom';
+  const lv = /^(up|lo)\.(pid|ipid|ipid2)$/.exec(k); if (lv) keepCor(lv[1], lv[2]);
   if (k === 'corn.custom' || k === 'base.custom') S[k.split('.')[0]].col = 'custom';
   update();
 });
@@ -1838,7 +1844,7 @@ fbar.addEventListener('input', e => {
   else if (/cor/.test(f) && el.value.startsWith('mol:')){   // switch to a profile that has corner elements
     const q = catList().find(x => x.id === el.value.slice(4)); if (q){ barSet({cor:'pid', icor:'ipid', icor2:'ipid2'}[f], q.id); barSet(f, corChoices(q)[0] || ''); }
     el.blur();
-  } else barSet(f, el.value);
+  } else { barSet(f, el.value); if (has(LVL, f)) for (const t of ['up', 'lo']) keepCor(t, f); }
   syncInputs(); update();
 });
 fbar.addEventListener('change', e => { if (e.target.dataset.fb) commit(); });
