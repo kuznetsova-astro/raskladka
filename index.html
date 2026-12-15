@@ -1,0 +1,1230 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Раскладка молдингов</title>
+<meta name="theme-color" content="#ffffff">
+<script src="https://telegram.org/js/telegram-web-app.js" async></script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@600&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;
+--bg:light-dark(#ffffff,#121416);--ink:light-dark(#15171a,#ecebe7);--mute:light-dark(#5f646b,#a2a6ac);
+--line:light-dark(#e4e2dd,#2b2e32);--soft:light-dark(#f5f4f1,#1b1d20);--stage:light-dark(#e9e7e2,#1d1f22);
+--field:light-dark(#d4d1ca,#3a3d42);--acc:light-dark(#0b5d63,#62c4ca);--acc-ink:light-dark(#ffffff,#062022);
+--warn:light-dark(#9a3412,#fdba74);--dim:light-dark(#33373c,#c8cbcf);--floor:light-dark(#b59c7c,#5e4f3d);--seg:light-dark(#d9d4c9,#3b3f44)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.5 Manrope,system-ui,-apple-system,"Segoe UI",Arial,sans-serif;overflow-x:clip}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+[hidden]{display:none!important}
+.scroll{overflow-x:auto}
+header.top{display:flex;align-items:center;gap:10px 18px;flex-wrap:wrap;padding:10px max(16px,2.5vw);border-bottom:1px solid var(--line);background:var(--bg)}
+h1{font:600 clamp(26px,3vw,34px)/1.05 "Cormorant Garamond",Georgia,serif;margin:0}
+.tabs{display:flex;gap:4px;background:var(--soft);padding:4px;border-radius:12px}
+.tabs button{border:0;background:none;padding:0 16px;border-radius:9px;min-height:40px;font-weight:700;color:var(--mute)}
+.tabs button[aria-selected=true]{background:var(--bg);color:var(--ink);box-shadow:0 1px 3px rgb(0 0 0/.14)}
+.btn{min-height:44px;padding:0 16px;border-radius:10px;border:1px solid var(--field);background:var(--bg);font-weight:700}
+.btn:hover{border-color:var(--mute)}
+.btn:disabled{opacity:.45;cursor:default}
+.pri{background:var(--acc);border-color:var(--acc);color:var(--acc-ink)}
+.pri:hover{border-color:var(--acc)}
+.ghost{border-color:transparent;background:none}
+.mute{color:var(--mute)}
+.small{font-size:13px}
+
+.app{display:grid;grid-template-columns:minmax(0,1fr) minmax(320px,400px);grid-template-areas:"stage panel" "spec panel";align-items:start}
+.stage{grid-area:stage;background:var(--stage);padding:14px max(16px,2.5vw) 20px}
+.panel{grid-area:panel;border-left:1px solid var(--line);padding:0 20px 40px;position:sticky;top:0;max-height:100dvh;overflow:auto}
+.spec{grid-area:spec;padding:26px max(16px,2.5vw) 56px}
+@media(max-width:980px){.app{grid-template-columns:minmax(0,1fr);grid-template-areas:"stage" "panel" "spec"}.panel{position:static;max-height:none;border-left:0;border-bottom:1px solid var(--line)}}
+
+.chips{display:flex;gap:8px;padding-bottom:6px;margin-bottom:6px}
+.chips button{flex:none;min-height:40px;padding:0 14px;border-radius:999px;border:1px solid var(--field);background:var(--bg);font-weight:700;font-size:14px}
+.chips button:hover{border-color:var(--acc);color:var(--acc)}
+#draw{width:100%}
+#svg{display:block;width:100%;height:auto;max-height:68vh;margin:0 auto}
+#svg .dl{stroke:var(--dim)}#svg .dm{fill:var(--dim)}#svg .fl{fill:var(--floor)}
+.warn{margin-top:12px;padding:10px 14px;border:1px solid var(--warn);border-radius:10px;color:var(--warn);font-weight:600;font-size:14px;background:var(--bg)}
+.figs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin-top:14px}
+.fig b{display:block;font:800 clamp(24px,3vw,36px)/1.1 Manrope,sans-serif;font-variant-numeric:tabular-nums;white-space:nowrap}
+.fig span{font-size:13px;color:var(--mute)}
+.fig.sum b{color:var(--acc)}
+.order{margin-top:14px;background:var(--bg);border:1px solid var(--field);border-radius:14px;padding:2px 14px 4px}
+.ord-h{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:6px 12px;padding:10px 0 8px}
+.ord-h b{font-size:15px}
+.ord-h button{border:0;background:none;color:var(--acc);font-weight:700;font-size:14px;min-height:36px;padding:0}
+.ord-r{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:4px 18px;padding:10px 0;border-top:1px solid var(--line);align-items:center}
+.ord-r small{display:block;color:var(--mute);font-size:13px;font-weight:500}
+.ord-q,.ord-s{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.ord-q b{font-size:18px}
+.ord-t{border-top:2px solid var(--ink);font-weight:800}
+@media(max-width:480px){.ord-r{grid-template-columns:minmax(0,1fr) auto}.ord-s{grid-column:2}}
+.note{margin:10px 0 0;font-size:13px;color:var(--mute)}
+.fbar{background:var(--bg);border:1px solid var(--field);border-radius:14px;padding:12px 14px;margin:4px 0 12px;display:grid;gap:10px}
+.fb-top{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center}
+.fb-top b{font-size:15px}
+.fb-sel{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px}
+.fb-sel .fb-gap{max-width:190px}
+.fb-hint{margin:0;font-size:13px;color:var(--mute)}
+@media(max-width:560px){.figs{grid-template-columns:repeat(2,minmax(0,1fr))}}
+
+.grp{border-bottom:1px solid var(--line);padding:16px 0 18px;display:grid;gap:10px}
+.grp h3{margin:0;font-size:15px;font-weight:800}
+label{display:grid;gap:4px;font-size:14px;color:var(--mute);font-weight:600}
+.lab{font-size:14px;color:var(--mute);font-weight:600}
+.row2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}
+input[type=number],input[type=text],input[type=search],select,textarea{width:100%;min-height:44px;font-size:16px;padding:8px 10px;border:1px solid var(--field);border-radius:10px;background:var(--bg);color:var(--ink)}
+textarea{min-height:120px;font-family:inherit}
+.in{position:relative;display:block}.in input{padding-right:42px}
+.in em{position:absolute;right:10px;top:50%;transform:translateY(-50%);font-style:normal;color:var(--mute);font-size:14px;pointer-events:none}
+.step{display:grid;grid-template-columns:44px minmax(0,1fr) 44px}
+.step button{border:1px solid var(--field);background:var(--soft);font-size:20px;font-weight:700;min-height:44px}
+.step button:first-child{border-radius:10px 0 0 10px}.step button:last-child{border-radius:0 10px 10px 0}
+.step input{border-radius:0;text-align:center;border-left:0;border-right:0;-moz-appearance:textfield}
+.step input::-webkit-inner-spin-button{display:none}
+.chk{display:flex;align-items:center;gap:10px;color:var(--ink);font-weight:700;min-height:44px;cursor:pointer;font-size:15px}
+.chk input{width:20px;height:20px;accent-color:var(--acc);margin:0}
+.sw{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.sw button{width:40px;height:40px;border-radius:50%;border:3px solid var(--bg);box-shadow:0 0 0 1px var(--field)}
+.sw button[aria-pressed=true]{box-shadow:0 0 0 2px var(--acc)}
+input[type=color]{width:48px;height:42px;border:1px solid var(--field);border-radius:10px;padding:3px;background:var(--bg)}
+.seg{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.seg button{min-height:42px;padding:0 12px;border-radius:10px;border:1px solid var(--field);background:var(--bg);font-weight:700;font-size:14px}
+.seg button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+
+.nestlv{display:grid;grid-template-columns:minmax(0,1.7fr) minmax(0,1fr);gap:10px}
+.ops{display:grid;gap:10px}
+.ops:empty{display:none}
+.op{border:1px solid var(--line);border-radius:12px;padding:8px 12px 12px;display:grid;gap:6px;background:var(--soft)}
+.op-h{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.op-h button{border:0;background:none;color:var(--mute);font-weight:700;min-height:40px;padding:0 6px}
+.op-h button:hover{color:var(--warn)}
+.addrow{display:flex;flex-wrap:wrap;gap:6px}
+.addrow button{min-height:42px;padding:0 14px;border-radius:10px;border:1px dashed var(--field);background:var(--bg);font-weight:700;font-size:14px}
+.addrow button:hover{border-color:var(--acc);color:var(--acc)}
+.spec-h{display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between;margin-bottom:10px}
+.spec h2,.cat h2{font:600 clamp(28px,3vw,38px)/1.05 "Cormorant Garamond",Georgia,serif;margin:0}
+.spec h3{font-size:16px;font-weight:800;margin:0 0 10px}
+.spec h4{font-size:14px;font-weight:700;margin:14px 0 6px}
+.acts{display:flex;flex-wrap:wrap;gap:8px}
+table{width:100%;border-collapse:collapse}
+th{text-align:left;font-size:13px;color:var(--mute);font-weight:700;padding:8px 10px;border-bottom:2px solid var(--ink)}
+td{padding:12px 10px;border-bottom:1px solid var(--line);vertical-align:top}
+td small{display:block;color:var(--mute);font-size:13px}
+td.n,th.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.cut{display:inline-block;background:var(--soft);border-radius:6px;padding:1px 8px;margin:0 4px 4px 0;font-variant-numeric:tabular-nums;font-size:14px;white-space:nowrap}
+.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.4fr);gap:32px;margin-top:30px}
+@media(max-width:760px){.two{grid-template-columns:minmax(0,1fr)}}
+.sz{display:grid;gap:2px;padding:8px 0;border-bottom:1px solid var(--line)}
+.sz span{font-variant-numeric:tabular-nums}
+.bars{display:grid;gap:6px}
+.bar{display:flex;height:30px;border-radius:5px;overflow:hidden;background:repeating-linear-gradient(135deg,var(--soft) 0 6px,var(--line) 6px 8px);font-size:13px}
+.bar i{font-style:normal;background:var(--seg);border-right:2px solid var(--bg);display:flex;align-items:center;justify-content:center;overflow:hidden;white-space:nowrap;font-variant-numeric:tabular-nums;font-weight:600}
+.bar u{text-decoration:none;flex:1;display:flex;align-items:center;justify-content:center;color:var(--mute)}
+
+.cat{max-width:1240px;margin:0 auto;padding:26px max(16px,3vw) 60px}
+.tools{display:flex;flex-wrap:wrap;gap:8px;margin:16px 0 18px}
+.tools input{flex:1 1 220px;width:auto}
+.box{border:1px solid var(--line);border-radius:14px;padding:16px;margin-bottom:18px;display:grid;gap:12px;background:var(--soft)}
+.box h3{margin:0;font-size:17px}
+.box p{margin:0}
+.fgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:10px}
+.fwide{grid-column:span 2}
+@media(max-width:420px){.fwide{grid-column:auto}}
+.plist{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:14px}
+.pc{border:1px solid var(--line);border-radius:14px;overflow:hidden;display:grid;align-content:start;background:var(--bg)}
+.face{height:34px}
+.xw{display:flex;align-items:flex-end;gap:12px;padding:12px 14px 8px;background:var(--soft)}
+.xs{height:60px;width:auto;max-width:65%;fill:var(--ink);display:block}
+.xw span{font-size:13px;color:var(--mute);padding-bottom:2px}
+.pc-b{padding:12px 14px 14px;display:grid;gap:2px}
+.pc-t{display:flex;gap:8px;align-items:center}
+.tag{font-size:13px;padding:0 8px;border-radius:6px;background:var(--soft);color:var(--mute);font-weight:700}
+.pc-f{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:8px}
+.prev{border-radius:12px;overflow:hidden;border:1px solid var(--line);background:var(--bg);max-width:360px}
+
+.cpy{position:fixed;inset:auto 16px 16px 16px;max-width:560px;margin:0 auto;background:var(--bg);border:1px solid var(--field);border-radius:14px;padding:16px;display:grid;gap:10px;box-shadow:0 10px 40px rgb(0 0 0/.25);z-index:30}
+.cpy p{margin:0;font-weight:700}
+.imgbox{position:fixed;inset:0;background:rgb(0 0 0/.55);display:grid;place-items:center;padding:16px;z-index:35}
+.imgin{background:var(--bg);border-radius:14px;padding:16px;max-width:760px;width:100%;max-height:calc(100dvh - 32px);overflow:auto;display:grid;gap:12px}
+.imgin p{margin:0}
+.imgin img{display:block;width:100%;height:auto;border:1px solid var(--line);border-radius:8px;background:#fff}
+a.btn{display:inline-flex;align-items:center;text-decoration:none;color:inherit}
+#toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 18px;border-radius:10px;font-weight:700;opacity:0;pointer-events:none;transition:opacity .2s;z-index:40;max-width:calc(100vw - 32px)}
+#toast.on{opacity:1}
+@media(prefers-reduced-motion:reduce){#toast{transition:none}}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--mute)}.stack td:empty{display:none}.stack tr{border-bottom:1px solid var(--line)}}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+<header class="top">
+  <h1>Раскладка молдингов</h1>
+  <nav class="tabs" role="tablist">
+    <button id="t-plan" type="button" role="tab" aria-selected="true">Раскладка</button>
+    <button id="t-cat" type="button" role="tab" aria-selected="false">Каталог</button>
+  </nav>
+  <button id="undo" class="btn ghost" type="button" title="Отменить (Ctrl+Z)" disabled>↶ Отменить</button>
+</header>
+
+<div id="v-plan" class="app">
+  <section class="stage" aria-label="Схема стены">
+    <div class="chips scroll" id="presets" aria-label="Шаблоны раскладки"></div>
+    <div class="fbar" id="fbar" role="group" aria-labelledby="fb-t">
+      <div class="fb-top"><b id="fb-t">Профили рамки</b>
+        <div class="seg" id="fbNest"><button type="button" data-v="1">1 профиль</button><button type="button" data-v="2">2 профиля — рамка в рамке</button><button type="button" data-v="3">3 профиля</button></div>
+      </div>
+      <div class="fb-sel">
+        <label><span id="fb-l1">Профиль рамки</span><select id="fb-pid" data-fb="pid" data-k="up.pid" data-def="frame"></select></label>
+        <label data-fblv="2">Внутренняя рамка<select id="fb-ipid" data-fb="ipid" data-k="up.ipid" data-def="inner"></select></label>
+        <label data-fblv="2" class="fb-gap">Зазор между ними<span class="in"><input id="fb-ioff" data-fb="ioff" type="number" inputmode="numeric" min="0" step="5"><em>мм</em></span></label>
+        <label data-fblv="3">Третья рамка<select id="fb-ipid2" data-fb="ipid2" data-k="up.ipid2" data-def="inner2"></select></label>
+        <label data-fblv="3" class="fb-gap">Зазор<span class="in"><input id="fb-ioff2" data-fb="ioff2" type="number" inputmode="numeric" min="0" step="5"><em>мм</em></span></label>
+      </div>
+      <p class="fb-hint" id="fb-hint" hidden></p>
+    </div>
+    <div id="draw"><svg id="svg" role="img" aria-label="Схема раскладки молдингов на стене в масштабе"></svg></div>
+    <div id="warn" class="warn" role="status" hidden></div>
+    <div class="figs" id="figs"></div>
+    <div class="order" id="order"></div>
+    <p class="note" id="demoNote" hidden>Сейчас в расчёте демо-профили с условными ценами — добавьте свои во вкладке «Каталог».</p>
+  </section>
+
+  <aside class="panel" id="panel" aria-label="Параметры">
+    <section class="grp">
+      <h3>Стена</h3>
+      <div class="row2">
+        <label>Ширина<span class="in"><input id="i-W" data-k="W" type="number" inputmode="numeric" min="300" max="30000" step="10"><em>мм</em></span></label>
+        <label>Высота<span class="in"><input id="i-H" data-k="H" type="number" inputmode="numeric" min="300" max="10000" step="10"><em>мм</em></span></label>
+      </div>
+      <div class="lab">Цвет стены</div>
+      <div class="sw" id="wallSw"><input type="color" id="i-wall" data-k="wall" aria-label="Свой цвет стены"></div>
+      <div class="lab">Цвет молдинга</div>
+      <div class="seg" id="mcol">
+        <button type="button" data-v="white">Белый</button>
+        <button type="button" data-v="wall">В цвет стены</button>
+        <button type="button" data-v="custom">Свой</button>
+        <input type="color" id="i-mcustom" data-k="mcustom" aria-label="Свой цвет молдинга">
+      </div>
+    </section>
+
+    <section class="grp">
+      <h3>Двери, окна, розетки</h3>
+      <div id="ops" class="ops"></div>
+      <div class="addrow">
+        <button type="button" data-add="door">+ Дверь</button>
+        <button type="button" data-add="window">+ Окно</button>
+        <button type="button" data-add="socket">+ Розетка</button>
+      </div>
+      <div id="opsExtra" class="grp" style="border:0;padding:0">
+        <label class="chk"><input type="checkbox" id="i-casing-on" data-k="casing.on"> Наличник из молдинга</label>
+        <select id="i-casing-pid" data-k="casing.pid" data-def="casing" data-show="casing.on" aria-label="Профиль наличника"></select>
+        <label class="chk"><input type="checkbox" id="i-fill" data-k="fill"> Рамки над дверью и под окном</label>
+        <p class="mute small" style="margin:0">Рамки обходят проёмы: на каждый свободный участок стены — минимум одна рамка.</p>
+      </div>
+    </section>
+
+    <section class="grp">
+      <h3>Карниз и плинтус</h3>
+      <label class="chk"><input type="checkbox" id="i-corn-on" data-k="corn.on"> Карниз под потолком</label>
+      <select id="i-corn-pid" data-k="corn.pid" data-def="corn" data-show="corn.on" aria-label="Профиль карниза"></select>
+      <label id="h-corn">Высота карниза по стене<span class="in"><input id="i-corn-hgt" data-k="corn.hgt" type="number" inputmode="numeric" min="10" max="600" step="1"><em>мм</em></span></label>
+      <label class="chk"><input type="checkbox" id="i-base-on" data-k="base.on"> Плинтус</label>
+      <select id="i-base-pid" data-k="base.pid" data-def="base" data-show="base.on" aria-label="Профиль плинтуса"></select>
+      <label id="h-base">Высота плинтуса<span class="in"><input id="i-base-hgt" data-k="base.hgt" type="number" inputmode="numeric" min="10" max="600" step="1"><em>мм</em></span></label>
+    </section>
+
+    <section class="grp">
+      <h3>Горизонтальный разделитель</h3>
+      <label class="chk"><input type="checkbox" id="i-rail-on" data-k="rail.on"> Делить стену на два яруса</label>
+      <div data-show="rail.on" class="grp" style="border:0;padding:0">
+        <select id="i-rail-pid" data-k="rail.pid" data-def="rail" aria-label="Профиль разделителя"></select>
+        <label>Высота от пола до центра<span class="in"><input id="i-rail-h" data-k="rail.h" type="number" inputmode="numeric" step="10"><em>мм</em></span></label>
+      </div>
+    </section>
+
+    <div id="tiers"></div>
+
+    <section class="grp">
+      <h3>Отступы</h3>
+      <div class="row2">
+        <label>От краёв стены<span class="in"><input id="i-side" data-k="side" type="number" inputmode="numeric" step="10"><em>мм</em></span></label>
+        <label>Между рамками<span class="in"><input id="i-gap" data-k="gap" type="number" inputmode="numeric" step="10"><em>мм</em></span></label>
+      </div>
+    </section>
+
+    <section class="grp">
+      <h3>Расчёт и вид</h3>
+      <div class="row2">
+        <label>Пропил пилы<span class="in"><input id="i-kerf" data-k="kerf" type="number" inputmode="numeric" min="0" max="20" step="1"><em>мм</em></span></label>
+        <label class="chk" style="align-self:end"><input type="checkbox" id="i-dims" data-k="dims"> Размеры на схеме</label>
+      </div>
+    </section>
+  </aside>
+
+  <section class="spec">
+    <div class="spec-h">
+      <h2>Спецификация</h2>
+      <div class="acts">
+        <button class="btn pri" id="copy" type="button">Копировать расчёт</button>
+        <button class="btn" id="png" type="button" hidden>Картинка для клиента</button>
+      </div>
+    </div>
+    <table class="stack">
+      <thead><tr><th>Профиль</th><th>Отрезки, мм × шт</th><th class="n">Планок</th><th class="n">Сумма</th></tr></thead>
+      <tbody id="specBody"></tbody>
+    </table>
+    <div class="two">
+      <div>
+        <h3>Размеры рамок</h3>
+        <div id="sizes"></div>
+        <p class="mute small">Наружные размеры, углы запиливаются под 45°.</p>
+      </div>
+      <div>
+        <h3>Карта раскроя</h3>
+        <div id="cutmap"></div>
+        <p class="mute small">Каждая полоса — одна планка. Пропил учтён, штриховка — остаток.</p>
+      </div>
+    </div>
+  </section>
+</div>
+
+<div id="v-cat" class="cat" hidden>
+  <h2>Каталог профилей</h2>
+  <p id="catStatus" class="mute"></p>
+  <div class="tools">
+    <input id="q" type="search" placeholder="Поиск по артикулу или названию" aria-label="Поиск по каталогу">
+    <button id="addBtn" class="btn pri" type="button">Добавить профиль</button>
+    <button id="pasteBtn" class="btn" type="button">Вставить из Excel</button>
+    <button id="copyCat" class="btn" type="button">Копировать таблицей</button>
+    <button id="resetCat" class="btn" type="button" hidden>Вернуть общий каталог</button>
+  </div>
+
+  <form id="pform" class="box" hidden>
+    <h3 id="f-title">Новый профиль</h3>
+    <div class="fgrid">
+      <label>Артикул<input id="f-art" type="text" maxlength="60"></label>
+      <label class="fwide">Название<input id="f-name" type="text" maxlength="120"></label>
+      <label>Тип<select id="f-type"><option value="molding">Молдинг</option><option value="baseboard">Плинтус</option><option value="cornice">Карниз</option></select></label>
+      <label>Ширина по фасаду<span class="in"><input id="f-w" type="number" inputmode="decimal" min="1" step="1"><em>мм</em></span></label>
+      <label>Вылет (толщина)<span class="in"><input id="f-t" type="number" inputmode="decimal" min="1" step="1"><em>мм</em></span></label>
+      <label>Длина планки<span class="in"><input id="f-len" type="number" inputmode="numeric" min="100" step="100"><em>мм</em></span></label>
+      <label>Цена за планку<span class="in"><input id="f-price" type="number" inputmode="decimal" min="0" step="10"><em>₽</em></span></label>
+      <label>Рельеф для схемы<select id="f-relief"><option value="classic">Классика</option><option value="round">Полукруглый</option><option value="ogee">Волна</option><option value="step">Ступенчатый</option><option value="flat">Плоский</option></select></label>
+    </div>
+    <div id="f-prev" class="prev"></div>
+    <div class="acts">
+      <button id="f-save" class="btn pri" type="submit">Сохранить</button>
+      <button id="f-cancel" class="btn" type="button">Отмена</button>
+      <button id="f-del" class="btn" type="button" hidden>Удалить</button>
+    </div>
+  </form>
+
+  <div id="pastebox" class="box" hidden>
+    <h3>Вставка из Excel</h3>
+    <p>Выделите строки в таблице, скопируйте и вставьте сюда. Порядок столбцов: артикул, название, тип (молдинг / плинтус / карниз), ширина по фасаду, вылет, длина планки, цена за планку. Строку заголовков можно не убирать.</p>
+    <textarea id="pasteTa" rows="8" aria-label="Строки из Excel"></textarea>
+    <p id="pasteInfo" class="mute"></p>
+    <div class="acts">
+      <button id="pasteGo" class="btn pri" type="button" disabled>Добавить в каталог</button>
+      <button id="pasteCancel" class="btn" type="button">Отмена</button>
+    </div>
+  </div>
+
+  <div id="plist" class="plist"></div>
+</div>
+
+<div id="cpy" class="cpy" hidden>
+  <p>Скопируйте текст вручную</p>
+  <textarea id="cpyTa" rows="10" readonly aria-label="Текст расчёта"></textarea>
+  <div class="acts"><button class="btn" id="cpyClose" type="button">Закрыть</button></div>
+</div>
+<div id="imgBox" class="imgbox" hidden role="dialog" aria-modal="true" aria-labelledby="imgT">
+  <div class="imgin">
+    <p id="imgT"><b>Картинка для клиента</b><br><span class="mute small">Нажмите «Скачать» или удерживайте палец на картинке, чтобы сохранить её или переслать.</span></p>
+    <img id="imgView" alt="Схема раскладки с расчётом">
+    <div class="acts"><a id="imgDl" class="btn pri">Скачать</a><button id="imgClose" class="btn" type="button">Закрыть</button></div>
+  </div>
+</div>
+<div id="toast" role="status" aria-live="polite"></div>
+
+<script>
+{
+const $ = s => document.querySelector(s);
+const $$ = s => [...document.querySelectorAll(s)];
+const has = (o, k) => Object.prototype.hasOwnProperty.call(o, k);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c]);
+const num = v => { const n = parseFloat(String(v ?? '').replace(/[\s  ]/g, '').replace(',', '.')); return Number.isFinite(n) ? n : 0; };
+const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
+const fmt = n => Math.round(n).toLocaleString('ru-RU');
+const money = n => fmt(n) + ' ₽';
+const uid = () => 'p' + Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
+const plural = (n, a, b, c) => { const d = n % 10, h = n % 100; return d === 1 && h !== 11 ? a : d >= 2 && d <= 4 && (h < 12 || h > 14) ? b : c; };
+const getPath = (o, k) => k.split('.').reduce((a, s) => a?.[s], o);
+const setPath = (o, k, v) => { const ks = k.split('.'), last = ks.pop(); ks.reduce((a, s) => a[s], o)[last] = v; };
+
+const TYPES = {molding:'Молдинг', baseboard:'Плинтус', cornice:'Карниз'};
+const RELIEFS = {classic:'Классика', round:'Полукруглый', ogee:'Волна', step:'Ступенчатый', flat:'Плоский'};
+const ROLE_T = {corn:'cornice', base:'baseboard'};
+const ORDER = {molding:0, baseboard:1, cornice:2};
+
+const DEMO = [
+  {id:'demo-20', art:'DEMO-20', name:'Молдинг узкий', type:'molding', w:20, t:10, len:2000, price:350, relief:'round'},
+  {id:'demo-40', art:'DEMO-40', name:'Молдинг классический', type:'molding', w:40, t:18, len:2000, price:690, relief:'classic'},
+  {id:'demo-60', art:'DEMO-60', name:'Молдинг широкий', type:'molding', w:60, t:22, len:2000, price:990, relief:'ogee'},
+  {id:'demo-80', art:'DEMO-80', name:'Молдинг-разделитель', type:'molding', w:80, t:25, len:2000, price:1290, relief:'step'},
+  {id:'demo-p100', art:'DEMO-P100', name:'Плинтус', type:'baseboard', w:100, t:18, len:2000, price:1150, relief:'step'},
+  {id:'demo-k120', art:'DEMO-K120', name:'Карниз', type:'cornice', w:120, t:80, len:2000, price:1890, relief:'ogee'}
+].map(p => ({...p, demo:true}));
+
+const sample = (f, n) => Array.from({length:n + 1}, (_, i) => [i / n, f(i / n)]);
+const RP = {
+  round: sample(t => Math.sqrt(Math.max(0, 1 - (2 * t - 1) ** 2)), 24),
+  ogee: [[0, 0], [.04, .9], ...sample(t => .2 + .8 * (.5 + .5 * Math.cos(Math.PI * t)), 16).map(([t, h]) => [.08 + t * .84, h]), [.96, .2], [1, 0]],
+  classic: [[0, 0], [.04, .45], [.1, .6], [.16, .45], [.2, .3], [.24, .3], [.28, .85], [.4, 1], [.55, .95], [.7, .8], [.82, .55], [.92, .3], [1, 0]],
+  step: [[0, 0], [.05, 1], [.4, 1], [.45, .6], [.9, .6], [1, 0]],
+  flat: [[0, 0], [.08, .6], [.15, .7], [.85, .7], [.92, .6], [1, 0]]
+};
+const LV = (() => { const v = [-.35, -.7, .62], l = Math.hypot(...v); return v.map(x => x / l); })();
+const DIRS = {top:[0, 1], bottom:[0, -1], left:[1, 0], right:[-1, 0]};
+const GV = {top:'x1="0" y1="0" x2="0" y2="1"', bottom:'x1="0" y1="1" x2="0" y2="0"', left:'x1="0" y1="0" x2="1" y2="0"', right:'x1="1" y1="0" x2="0" y2="0"'};
+
+const rgb = h => { h = /^#[0-9a-f]{6}$/i.test(h) ? h : '#f3f1ec'; return [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16)); };
+const hex = a => '#' + a.map(v => clamp(Math.round(v), 0, 255).toString(16).padStart(2, '0')).join('');
+const shade = (h, f) => { const c = rgb(h); return hex(f >= 1 ? c.map(v => v + (255 - v) * Math.min(1, (f - 1) * 1.6)) : c.map(v => v * f)); };
+const lum = h => { const [r, g, b] = rgb(h).map(v => { v /= 255; return v <= .03928 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4; }); return .2126 * r + .7152 * g + .0722 * b; };
+
+function stops(p, side, base){
+  const pts = RP[p.relief] || RP.classic, d = DIRS[side], k = clamp(p.t / p.w, .15, 1.5) * 1.6, flat = .42 + .62 * LV[2], out = [];
+  for (let i = 0; i < pts.length - 1; i++){
+    const [t1, h1] = pts[i], [t2, h2] = pts[i + 1], dt = t2 - t1; if (dt <= 0) continue;
+    const s = (h2 - h1) / dt * k, nx = -s * d[0], ny = -s * d[1];
+    const b = Math.max(0, (nx * LV[0] + ny * LV[1] + LV[2]) / Math.hypot(nx, ny, 1));
+    const c = shade(base, (.42 + .62 * b) / flat);
+    out.push([t1, c], [t2, c]);
+  }
+  return out;
+}
+const face = (p, base = '#f3f1ec') => `linear-gradient(to bottom, ${stops(p, 'top', base).map(([o, c]) => `${c} ${(o * 100).toFixed(1)}%`).join(', ')})`;
+const xsec = p => { const pts = RP[p.relief] || RP.classic, pad = Math.max(p.w, p.t) * .06; return `<svg class="xs" viewBox="${-pad} ${-pad} ${p.w + 2 * pad} ${p.t + 2 * pad}" aria-hidden="true"><polygon points="${pts.map(([t, h]) => `${(t * p.w).toFixed(2)},${(p.t - h * p.t).toFixed(2)}`).join(' ')}"/></svg>`; };
+
+const DEF = {W:3500, H:2700, wall:'#3f5a73', mcol:'white', mcustom:'#d8c7a3',
+  corn:{on:true, pid:'', hgt:120}, base:{on:true, pid:'', hgt:100}, rail:{on:true, pid:'', h:900},
+  side:150, gap:150,
+  up:{n:3, rhythm:'center', custom:'1:2:1', pid:'', mt:150, mb:150, nest:1, ipid:'', ioff:60, ipid2:'', ioff2:40},
+  lo:{n:3, rhythm:'center', custom:'1:2:1', pid:'', mt:150, mb:150, nest:1, ipid:'', ioff:50, ipid2:'', ioff2:30},
+  ops:[], casing:{on:false, pid:''}, fill:true,
+  kerf:3, dims:true};
+const KEY = 'molding-layout:v1';
+const OPN = {door:'Дверь', window:'Окно', socket:'Розетка'};
+const SOCK = 80;
+const cleanOps = a => Array.isArray(a) ? a.filter(o => o && typeof o === 'object' && has(OPN, o.type)).slice(0, 12)
+  .map(o => ({id:String(o.id || uid()).slice(0, 40), type:o.type, x:num(o.x), w:num(o.w), h:num(o.h), y:num(o.y)})) : [];
+const fresh = () => JSON.parse(JSON.stringify(DEF));
+const merge = (a, b) => { if (!b || typeof b !== 'object') return a; for (const k of Object.keys(a)){ if (!has(b, k)) continue; if (Array.isArray(a[k])) a[k] = cleanOps(b[k]); else if (a[k] && typeof a[k] === 'object') merge(a[k], b[k]); else if (typeof b[k] === typeof a[k]) a[k] = b[k]; } return a; };
+
+const WALLS = [['#f1ede6','Молочный'],['#d8cfc2','Греж'],['#c9b28f','Песок'],['#9aa597','Шалфей'],['#3f5a73','Глубокий синий'],['#b4694a','Терракота'],['#2f3133','Графит']];
+const PRESETS = [
+  {id:'auto', name:'Подобрать под стену'},
+  {id:'one', name:'Одна рамка', set:{rail:{on:false}, up:{n:1, rhythm:'eq'}}},
+  {id:'two', name:'Две рамки', set:{rail:{on:false}, up:{n:2, rhythm:'eq'}}},
+  {id:'three', name:'Три рамки', set:{rail:{on:false}, up:{n:3, rhythm:'center'}}},
+  {id:'classic', name:'Классика 3 + 3', set:{rail:{on:true}, up:{n:3, rhythm:'center'}, lo:{n:3, rhythm:'center'}}},
+  {id:'double', name:'Рамка в рамке', set:{up:{nest:2}, lo:{nest:2}}},
+  {id:'rhythm', name:'Ритм 4 + 4', set:{rail:{on:true}, up:{n:4, rhythm:'eq'}, lo:{n:4, rhythm:'eq'}}},
+  {id:'panel', name:'Панели снизу', set:{rail:{on:true}, up:{n:0}, lo:{n:3, rhythm:'eq'}}}
+];
+
+let S = fresh();
+try { const saved = JSON.parse(localStorage.getItem(KEY) || 'null'); merge(S, saved); for (const k of ['up', 'lo']) if (saved?.[k]?.inner === true && !has(saved[k], 'nest')) S[k].nest = 2; } catch {}
+const hist = [];
+let M = null, lastCw = 0, db = null, cat = null, dbMode = 'loading', dl = null, editing = null, armed = false, pasteRows = [], tt;
+
+const BASE = [
+{"id":"ep-1-51-301","art":"1.51.301","name":"Молдинг","type":"molding","w":42,"t":16,"len":2000,"price":1286,"relief":"classic","url":"https://evroplast.ru/moldingi/1-51-301/"},
+{"id":"ep-1-51-322","art":"1.51.322","name":"Молдинг","type":"molding","w":25,"t":12,"len":2000,"price":1427,"relief":"round","url":"https://evroplast.ru/moldingi/1-51-322/"},
+{"id":"ep-1-51-400","art":"1.51.400","name":"Молдинг","type":"molding","w":45,"t":16,"len":2000,"price":1491,"relief":"classic","url":"https://evroplast.ru/moldingi/1-51-400/"},
+{"id":"ep-1-51-308","art":"1.51.308","name":"Молдинг","type":"molding","w":41,"t":20,"len":2000,"price":1700,"relief":"classic","url":"https://evroplast.ru/moldingi/1-51-308/"},
+{"id":"ep-1-51-379","art":"1.51.379","name":"Молдинг","type":"molding","w":30,"t":13,"len":2000,"price":1516,"relief":"classic","url":"https://evroplast.ru/moldingi/1-51-379/"},
+{"id":"ep-1-51-378","art":"1.51.378","name":"Молдинг","type":"molding","w":22,"t":10,"len":2000,"price":1455,"relief":"round","url":"https://evroplast.ru/moldingi/1-51-378/"},
+{"id":"ep-1-51-401","art":"1.51.401","name":"Молдинг","type":"molding","w":23,"t":12,"len":2000,"price":1405,"relief":"round","url":"https://evroplast.ru/moldingi/1-51-401/"},
+{"id":"ep-1-51-321","art":"1.51.321","name":"Молдинг","type":"molding","w":19,"t":9,"len":2000,"price":1402,"relief":"round","url":"https://evroplast.ru/moldingi/1-51-321/"},
+{"id":"ep-1-51-377","art":"1.51.377","name":"Молдинг","type":"molding","w":52,"t":17,"len":2000,"price":1539,"relief":"classic","url":"https://evroplast.ru/moldingi/1-51-377/"},
+{"id":"ep-1-51-302","art":"1.51.302","name":"Молдинг","type":"molding","w":60,"t":25,"len":2000,"price":1567,"relief":"classic","url":"https://evroplast.ru/moldingi/1-51-302/"},
+{"id":"ep-1-51-307","art":"1.51.307","name":"Молдинг","type":"molding","w":95,"t":25,"len":2000,"price":2884,"relief":"ogee","url":"https://evroplast.ru/moldingi/1-51-307/"},
+{"id":"ep-1-51-323","art":"1.51.323","name":"Молдинг","type":"molding","w":32,"t":10,"len":2000,"price":1454,"relief":"classic","url":"https://evroplast.ru/moldingi/1-51-323/"},
+{"id":"ep-1-51-346","art":"1.51.346","name":"Молдинг","type":"molding","w":34,"t":16,"len":2000,"price":1510,"relief":"classic","url":"https://evroplast.ru/moldingi/1-51-346/"},
+{"id":"ep-1-51-303","art":"1.51.303","name":"Молдинг","type":"molding","w":82,"t":19,"len":2000,"price":1933,"relief":"classic","url":"https://evroplast.ru/moldingi/1-51-303/"},
+{"id":"ep-1-51-304","art":"1.51.304","name":"Молдинг","type":"molding","w":51,"t":24,"len":2000,"price":1828,"relief":"classic","url":"https://evroplast.ru/moldingi/1-51-304/"},
+{"id":"ep-1-51-383","art":"1.51.383","name":"Молдинг","type":"molding","w":75,"t":23,"len":2000,"price":1903,"relief":"classic","url":"https://evroplast.ru/moldingi/1-51-383/"},
+{"id":"ep-1-51-363","art":"1.51.363","name":"Молдинг","type":"molding","w":70,"t":13,"len":2000,"price":1867,"relief":"flat","url":"https://evroplast.ru/moldingi/1-51-363/"},
+{"id":"ep-1-51-362","art":"1.51.362","name":"Молдинг","type":"molding","w":46,"t":10,"len":2000,"price":1760,"relief":"classic","url":"https://evroplast.ru/moldingi/1-51-362/"},
+{"id":"ep-1-51-305","art":"1.51.305","name":"Молдинг","type":"molding","w":28,"t":15,"len":2000,"price":1485,"relief":"classic","url":"https://evroplast.ru/moldingi/1-51-305/"},
+{"id":"ep-1-51-386","art":"1.51.386","name":"Молдинг","type":"molding","w":35,"t":15,"len":2000,"price":1470,"relief":"classic","url":"https://evroplast.ru/moldingi/1-51-386/"},
+{"id":"ep-1-51-342","art":"1.51.342","name":"Молдинг","type":"molding","w":75,"t":15,"len":2000,"price":1865,"relief":"classic","url":"https://evroplast.ru/moldingi/1-51-342/"},
+{"id":"ep-1-51-385","art":"1.51.385","name":"Молдинг","type":"molding","w":103,"t":13,"len":2000,"price":2727,"relief":"flat","url":"https://evroplast.ru/moldingi/1-51-385/"},
+{"id":"ep-1-51-312","art":"1.51.312","name":"Молдинг","type":"molding","w":40,"t":18,"len":2000,"price":1700,"relief":"classic","url":"https://evroplast.ru/moldingi/1-51-312/"},
+{"id":"ep-1-51-347","art":"1.51.347","name":"Молдинг","type":"molding","w":91,"t":27,"len":2000,"price":2831,"relief":"ogee","url":"https://evroplast.ru/moldingi/1-51-347/"},
+{"id":"ep-1-51-338","art":"1.51.338","name":"Молдинг","type":"molding","w":40,"t":9,"len":2000,"price":1491,"relief":"classic","url":"https://evroplast.ru/moldingi/1-51-338/"},
+{"id":"ep-1-51-315","art":"1.51.315","name":"Молдинг","type":"molding","w":75,"t":22,"len":2000,"price":1867,"relief":"classic","url":"https://evroplast.ru/moldingi/1-51-315/"},
+{"id":"ep-1-51-354","art":"1.51.354","name":"Молдинг","type":"molding","w":68,"t":26,"len":2000,"price":1868,"relief":"classic","url":"https://evroplast.ru/moldingi/1-51-354/"},
+{"id":"ep-1-51-355","art":"1.51.355","name":"Молдинг","type":"molding","w":102,"t":38,"len":2000,"price":2932,"relief":"ogee","url":"https://evroplast.ru/moldingi/1-51-355/"},
+{"id":"ep-1-51-375","art":"1.51.375","name":"Молдинг","type":"molding","w":41,"t":20,"len":2000,"price":1730,"relief":"classic","url":"https://evroplast.ru/moldingi/1-51-375/"},
+{"id":"ep-1-51-317","art":"1.51.317","name":"Молдинг","type":"molding","w":101,"t":20,"len":2000,"price":2730,"relief":"flat","url":"https://evroplast.ru/moldingi/1-51-317/"},
+{"id":"ep-1-51-381","art":"1.51.381","name":"Молдинг","type":"molding","w":193,"t":24,"len":2000,"price":4516,"relief":"flat","url":"https://evroplast.ru/moldingi/1-51-381/"},
+{"id":"ep-1-51-367","art":"1.51.367","name":"Молдинг","type":"molding","w":124,"t":24,"len":2000,"price":2822,"relief":"flat","url":"https://evroplast.ru/moldingi/1-51-367/"},
+{"id":"ep-1-51-344","art":"1.51.344","name":"Молдинг","type":"molding","w":91,"t":18,"len":2000,"price":1865,"relief":"flat","url":"https://evroplast.ru/moldingi/1-51-344/"},
+{"id":"ep-1-51-357","art":"1.51.357","name":"Молдинг","type":"molding","w":48,"t":12,"len":2000,"price":1766,"relief":"classic","url":"https://evroplast.ru/moldingi/1-51-357/"},
+{"id":"ep-1-51-711","art":"1.51.711","name":"Молдинг","type":"molding","w":175,"t":55,"len":2000,"price":3647,"relief":"ogee","url":"https://evroplast.ru/moldingi/1-51-711/"},
+{"id":"ep-1-51-306","art":"1.51.306","name":"Молдинг","type":"molding","w":31,"t":10,"len":2000,"price":1526,"relief":"classic","url":"https://evroplast.ru/moldingi/1-51-306/"},
+{"id":"ep-1-51-310","art":"1.51.310","name":"Молдинг","type":"molding","w":96,"t":19,"len":2000,"price":2884,"relief":"flat","url":"https://evroplast.ru/moldingi/1-51-310/"},
+{"id":"ep-1-51-327","art":"1.51.327","name":"Молдинг","type":"molding","w":80,"t":21,"len":2000,"price":2459,"relief":"classic","url":"https://evroplast.ru/moldingi/1-51-327/"},
+{"id":"ep-1-51-345","art":"1.51.345","name":"Молдинг","type":"molding","w":94,"t":22,"len":2000,"price":2932,"relief":"ogee","url":"https://evroplast.ru/moldingi/1-51-345/"},
+{"id":"ep-1-51-384","art":"1.51.384","name":"Молдинг","type":"molding","w":47,"t":8,"len":2000,"price":1504,"relief":"flat","url":"https://evroplast.ru/moldingi/1-51-384/"},
+{"id":"ep-1-51-314","art":"1.51.314","name":"Молдинг","type":"molding","w":66,"t":19,"len":2000,"price":1803,"relief":"classic","url":"https://evroplast.ru/moldingi/1-51-314/"},
+{"id":"ep-1-51-343","art":"1.51.343","name":"Молдинг","type":"molding","w":75,"t":12,"len":2000,"price":1828,"relief":"flat","url":"https://evroplast.ru/moldingi/1-51-343/"},
+{"id":"ep-1-51-348","art":"1.51.348","name":"Молдинг","type":"molding","w":49,"t":25,"len":2000,"price":1803,"relief":"classic","url":"https://evroplast.ru/moldingi/1-51-348/"},
+{"id":"ep-1-51-337","art":"1.51.337","name":"Молдинг","type":"molding","w":78,"t":12,"len":2000,"price":1865,"relief":"flat","url":"https://evroplast.ru/moldingi/1-51-337/"},
+{"id":"ep-1-51-374","art":"1.51.374","name":"Молдинг","type":"molding","w":101,"t":9,"len":2000,"price":2730,"relief":"flat","url":"https://evroplast.ru/moldingi/1-51-374/"},
+{"id":"ep-1-51-513","art":"1.51.513","name":"Молдинг","type":"molding","w":121,"t":60,"len":2000,"price":4195,"relief":"ogee","url":"https://evroplast.ru/moldingi/1-51-513/"},
+{"id":"ep-1-51-356","art":"1.51.356","name":"Молдинг","type":"molding","w":47,"t":9,"len":2000,"price":1766,"relief":"flat","url":"https://evroplast.ru/moldingi/1-51-356/"},
+{"id":"ep-1-51-360","art":"1.51.360","name":"Молдинг","type":"molding","w":72,"t":17,"len":2000,"price":1724,"relief":"classic","url":"https://evroplast.ru/moldingi/1-51-360/"},
+{"id":"ep-1-51-353","art":"1.51.353","name":"Молдинг","type":"molding","w":26,"t":16,"len":2000,"price":1405,"relief":"classic","url":"https://evroplast.ru/moldingi/1-51-353/"},
+{"id":"ep-1-51-811","art":"1.51.811","name":"Молдинг","type":"molding","w":40,"t":10,"len":2000,"price":2181,"relief":"classic","url":"https://evroplast.ru/moldingi/1-51-811/"},
+{"id":"ep-1-51-605","art":"1.51.605","name":"Молдинг","type":"molding","w":120,"t":19,"len":2000,"price":2738,"relief":"flat","url":"https://evroplast.ru/moldingi/1-51-605/"},
+{"id":"ep-1-51-807","art":"1.51.807","name":"Молдинг","type":"molding","w":100,"t":24,"len":2007,"price":3063,"relief":"ogee","url":"https://evroplast.ru/moldingi/1-51-807/"},
+{"id":"ep-1-51-606","art":"1.51.606","name":"Молдинг","type":"molding","w":200,"t":19,"len":2000,"price":3403,"relief":"flat","url":"https://evroplast.ru/moldingi/1-51-606/"},
+{"id":"ep-1-51-388","art":"1.51.388","name":"Молдинг","type":"molding","w":90,"t":25,"len":2000,"price":2871,"relief":"ogee","url":"https://evroplast.ru/moldingi/1-51-388/"},
+{"id":"ep-1-51-370","art":"1.51.370","name":"Молдинг","type":"molding","w":75,"t":15,"len":2000,"price":1935,"relief":"classic","url":"https://evroplast.ru/moldingi/1-51-370/"},
+{"id":"ep-1-51-316","art":"1.51.316","name":"Молдинг","type":"molding","w":90,"t":19,"len":2000,"price":1730,"relief":"ogee","url":"https://evroplast.ru/moldingi/1-51-316/"},
+{"id":"ep-1-51-504","art":"1.51.504","name":"Молдинг","type":"molding","w":51,"t":16,"len":2040,"price":2056,"relief":"classic","url":"https://evroplast.ru/moldingi/1-51-504/"},
+{"id":"ep-1-51-818","art":"1.51.818","name":"Молдинг","type":"molding","w":80,"t":30,"len":2007,"price":2812,"relief":"classic","url":"https://evroplast.ru/moldingi/1-51-818/"},
+{"id":"ep-1-51-503","art":"1.51.503","name":"Молдинг","type":"molding","w":80,"t":18,"len":2020,"price":3261,"relief":"classic","url":"https://evroplast.ru/moldingi/1-51-503/"},
+{"id":"ep-1-51-819","art":"1.51.819","name":"Молдинг","type":"molding","w":100,"t":25,"len":2007,"price":3258,"relief":"ogee","url":"https://evroplast.ru/moldingi/1-51-819/"},
+{"id":"ep-1-51-510","art":"1.51.510","name":"Молдинг","type":"molding","w":121,"t":16,"len":2040,"price":3538,"relief":"flat","url":"https://evroplast.ru/moldingi/1-51-510/"},
+{"id":"ep-1-51-817","art":"1.51.817","name":"Молдинг","type":"molding","w":56,"t":20,"len":2000,"price":2489,"relief":"classic","url":"https://evroplast.ru/moldingi/1-51-817/"},
+{"id":"ep-1-51-803","art":"1.51.803","name":"Молдинг","type":"molding","w":26,"t":25,"len":2000,"price":2253,"relief":"classic","url":"https://evroplast.ru/moldingi/1-51-803/"},
+{"id":"ep-1-51-501","art":"1.51.501","name":"Молдинг","type":"molding","w":161,"t":17,"len":2000,"price":4374,"relief":"flat","url":"https://evroplast.ru/moldingi/1-51-501/"},
+{"id":"ep-1-51-804","art":"1.51.804","name":"Молдинг","type":"molding","w":70,"t":20,"len":2000,"price":2407,"relief":"classic","url":"https://evroplast.ru/moldingi/1-51-804/"},
+{"id":"ep-1-51-701","art":"1.51.701","name":"Молдинг","type":"molding","w":109,"t":31,"len":2000,"price":2919,"relief":"ogee","url":"https://evroplast.ru/moldingi/1-51-701/"},
+{"id":"ep-1-51-805","art":"1.51.805","name":"Молдинг","type":"molding","w":50,"t":30,"len":2000,"price":2361,"relief":"classic","url":"https://evroplast.ru/moldingi/1-51-805/"},
+{"id":"ep-1-51-502","art":"1.51.502","name":"Молдинг","type":"molding","w":164,"t":35,"len":2000,"price":4619,"relief":"ogee","url":"https://evroplast.ru/moldingi/1-51-502/"},
+{"id":"ep-1-51-806","art":"1.51.806","name":"Молдинг","type":"molding","w":49,"t":30,"len":2000,"price":2361,"relief":"classic","url":"https://evroplast.ru/moldingi/1-51-806/"},
+{"id":"ep-1-51-518","art":"1.51.518","name":"Молдинг","type":"molding","w":259,"t":33,"len":2040,"price":10725,"relief":"flat","url":"https://evroplast.ru/moldingi/1-51-518/"},
+{"id":"ep-6-51-363","art":"6.51.363","name":"Молдинг Перфом","type":"molding","w":70,"t":14,"len":2000,"price":609,"relief":"classic","url":"https://evroplast.ru/moldingi/6-51-363/"},
+{"id":"ep-6-51-301","art":"6.51.301","name":"Молдинг Перфом","type":"molding","w":42,"t":17,"len":2000,"price":417,"relief":"classic","url":"https://evroplast.ru/moldingi/6-51-301/"},
+{"id":"ep-6-51-322","art":"6.51.322","name":"Молдинг Перфом","type":"molding","w":25,"t":12,"len":2000,"price":245,"relief":"round","url":"https://evroplast.ru/moldingi/6-51-322/"},
+{"id":"ep-6-51-321","art":"6.51.321","name":"Молдинг Перфом","type":"molding","w":20,"t":10,"len":2000,"price":223,"relief":"round","url":"https://evroplast.ru/moldingi/6-51-321/"},
+{"id":"ep-6-51-400","art":"6.51.400","name":"Молдинг Перфом","type":"molding","w":44,"t":16,"len":2000,"price":446,"relief":"classic","url":"https://evroplast.ru/moldingi/6-51-400/"},
+{"id":"ep-6-51-385","art":"6.51.385","name":"Молдинг Перфом","type":"molding","w":102,"t":13,"len":2000,"price":837,"relief":"flat","url":"https://evroplast.ru/moldingi/6-51-385/"},
+{"id":"ep-6-51-308","art":"6.51.308","name":"Молдинг Перфом","type":"molding","w":41,"t":21,"len":2000,"price":417,"relief":"classic","url":"https://evroplast.ru/moldingi/6-51-308/"},
+{"id":"ep-6-51-809","art":"6.51.809","name":"Молдинг Перфом","type":"molding","w":15,"t":15,"len":2000,"price":334,"relief":"round","url":"https://evroplast.ru/moldingi/6-51-809/"},
+{"id":"ep-6-51-302","art":"6.51.302","name":"Молдинг Перфом","type":"molding","w":61,"t":26,"len":2000,"price":832,"relief":"classic","url":"https://evroplast.ru/moldingi/6-51-302/"},
+{"id":"ep-u-6-51-415","art":"U.6.51.415","name":"Молдинг Перфом","type":"molding","w":25,"t":10,"len":2000,"price":258,"relief":"round","url":"https://evroplast.ru/moldingi/U-6-51-415/"},
+{"id":"ep-6-51-362","art":"6.51.362","name":"Молдинг Перфом","type":"molding","w":46,"t":11,"len":2000,"price":446,"relief":"classic","url":"https://evroplast.ru/moldingi/6-51-362/"},
+{"id":"ep-6-51-323","art":"6.51.323","name":"Молдинг Перфом","type":"molding","w":32,"t":10,"len":2000,"price":349,"relief":"classic","url":"https://evroplast.ru/moldingi/6-51-323/"},
+{"id":"ep-6-51-409","art":"6.51.409","name":"Молдинг Перфом","type":"molding","w":20,"t":10,"len":2000,"price":241,"relief":"round","url":"https://evroplast.ru/moldingi/6-51-409/"},
+{"id":"ep-u-6-51-412","art":"U.6.51.412","name":"Молдинг Перфом","type":"molding","w":15,"t":8,"len":2000,"price":224,"relief":"round","url":"https://evroplast.ru/moldingi/U-6-51-412/"},
+{"id":"ep-6-51-389","art":"6.51.389","name":"Молдинг Перфом","type":"molding","w":34,"t":16,"len":2000,"price":436,"relief":"classic","url":"https://evroplast.ru/moldingi/6-51-389/"},
+{"id":"ep-6-51-386","art":"6.51.386","name":"Молдинг Перфом","type":"molding","w":35,"t":15,"len":2000,"price":431,"relief":"classic","url":"https://evroplast.ru/moldingi/6-51-386/"},
+{"id":"ep-u-6-51-413","art":"U.6.51.413","name":"Молдинг Перфом","type":"molding","w":21,"t":10,"len":2000,"price":231,"relief":"round","url":"https://evroplast.ru/moldingi/U-6-51-413/"},
+{"id":"ep-6-51-307","art":"6.51.307","name":"Молдинг Перфом","type":"molding","w":96,"t":25,"len":2000,"price":1239,"relief":"ogee","url":"https://evroplast.ru/moldingi/6-51-307/"},
+{"id":"ep-6-51-815","art":"6.51.815","name":"Молдинг Перфом","type":"molding","w":41,"t":20,"len":2000,"price":533,"relief":"classic","url":"https://evroplast.ru/moldingi/6-51-815/"},
+{"id":"ep-u-6-51-414","art":"U.6.51.414","name":"Молдинг Перфом","type":"molding","w":30,"t":14,"len":2000,"price":315,"relief":"classic","url":"https://evroplast.ru/moldingi/U-6-51-414/"},
+{"id":"ep-6-51-384","art":"6.51.384","name":"Молдинг Перфом","type":"molding","w":47,"t":8,"len":2000,"price":417,"relief":"flat","url":"https://evroplast.ru/moldingi/6-51-384/"},
+{"id":"ep-6-51-345","art":"6.51.345","name":"Молдинг Перфом","type":"molding","w":94,"t":22,"len":2000,"price":1085,"relief":"ogee","url":"https://evroplast.ru/moldingi/6-51-345/"},
+{"id":"ep-u-6-51-411","art":"U.6.51.411","name":"Молдинг Перфом","type":"molding","w":40,"t":20,"len":2000,"price":700,"relief":"classic","url":"https://evroplast.ru/moldingi/U-6-51-411/"},
+{"id":"ep-6-51-421","art":"6.51.421","name":"Молдинг Перфом","type":"molding","w":23,"t":11,"len":2000,"price":224,"relief":"round","url":"https://evroplast.ru/moldingi/6-51-421/"},
+{"id":"ep-6-51-391","art":"6.51.391","name":"Молдинг Перфом","type":"molding","w":41,"t":19,"len":2000,"price":553,"relief":"classic","url":"https://evroplast.ru/moldingi/6-51-391/"},
+{"id":"ep-6-51-813","art":"6.51.813","name":"Молдинг Перфом","type":"molding","w":50,"t":8,"len":2000,"price":583,"relief":"flat","url":"https://evroplast.ru/moldingi/6-51-813/"},
+{"id":"ep-6-51-423","art":"6.51.423","name":"Молдинг Перфом","type":"molding","w":25,"t":12,"len":2000,"price":224,"relief":"round","url":"https://evroplast.ru/moldingi/6-51-423/"},
+{"id":"ep-u-6-51-430","art":"U.6.51.430","name":"Молдинг Перфом","type":"molding","w":24,"t":10,"len":2000,"price":273,"relief":"round","url":"https://evroplast.ru/moldingi/U-6-51-430/"},
+{"id":"ep-6-51-810","art":"6.51.810","name":"Молдинг Перфом","type":"molding","w":22,"t":15,"len":2000,"price":666,"relief":"round","url":"https://evroplast.ru/moldingi/6-51-810/"},
+{"id":"ep-u-6-51-417","art":"U.6.51.417","name":"Молдинг Перфом","type":"molding","w":30,"t":13,"len":2000,"price":338,"relief":"classic","url":"https://evroplast.ru/moldingi/U-6-51-417/"},
+{"id":"ep-u-6-51-416","art":"U.6.51.416","name":"Молдинг Перфом","type":"molding","w":30,"t":16,"len":2000,"price":354,"relief":"classic","url":"https://evroplast.ru/moldingi/U-6-51-416/"},
+{"id":"ep-u-6-51-410","art":"U.6.51.410","name":"Молдинг Перфом","type":"molding","w":30,"t":20,"len":2000,"price":561,"relief":"classic","url":"https://evroplast.ru/moldingi/U-6-51-410/"},
+{"id":"ep-6-51-424","art":"6.51.424","name":"Молдинг Перфом","type":"molding","w":30,"t":10,"len":2000,"price":336,"relief":"classic","url":"https://evroplast.ru/moldingi/6-51-424/"},
+{"id":"ep-6-51-428","art":"6.51.428","name":"Молдинг Перфом","type":"molding","w":40,"t":12,"len":2000,"price":382,"relief":"classic","url":"https://evroplast.ru/moldingi/6-51-428/"},
+{"id":"ep-6-51-802","art":"6.51.802","name":"Молдинг Перфом","type":"molding","w":60,"t":18,"len":2000,"price":1465,"relief":"classic","url":"https://evroplast.ru/moldingi/6-51-802/"},
+{"id":"ep-6-51-808","art":"6.51.808","name":"Молдинг Перфом","type":"molding","w":30,"t":25,"len":2000,"price":533,"relief":"classic","url":"https://evroplast.ru/moldingi/6-51-808/"},
+{"id":"ep-6-51-392","art":"6.51.392","name":"Молдинг Перфом","type":"molding","w":89,"t":38,"len":2000,"price":1700,"relief":"classic","url":"https://evroplast.ru/moldingi/6-51-392/"},
+{"id":"ep-6-51-710","art":"6.51.710","name":"Молдинг Перфом","type":"molding","w":57,"t":33,"len":2000,"price":924,"relief":"classic","url":"https://evroplast.ru/moldingi/6-51-710/"},
+{"id":"ep-6-51-814","art":"6.51.814","name":"Молдинг Перфом","type":"molding","w":25,"t":26,"len":2000,"price":504,"relief":"round","url":"https://evroplast.ru/moldingi/6-51-814/"},
+{"id":"ep-6-51-390","art":"6.51.390","name":"Молдинг Перфом","type":"molding","w":92,"t":34,"len":2000,"price":1700,"relief":"ogee","url":"https://evroplast.ru/moldingi/6-51-390/"},
+{"id":"ep-6-51-702","art":"6.51.702","name":"Молдинг Перфом","type":"molding","w":40,"t":13,"len":2000,"price":520,"relief":"classic","url":"https://evroplast.ru/moldingi/6-51-702/"},
+{"id":"ep-6-51-816","art":"6.51.816","name":"Молдинг Перфом","type":"molding","w":40,"t":30,"len":2000,"price":706,"relief":"classic","url":"https://evroplast.ru/moldingi/6-51-816/"},
+{"id":"ep-6-51-703","art":"6.51.703","name":"Молдинг Перфом","type":"molding","w":60,"t":12,"len":2000,"price":718,"relief":"classic","url":"https://evroplast.ru/moldingi/6-51-703/"},
+{"id":"ep-6-51-801","art":"6.51.801","name":"Молдинг Перфом","type":"molding","w":59,"t":16,"len":2000,"price":724,"relief":"classic","url":"https://evroplast.ru/moldingi/6-51-801/"},
+{"id":"ep-6-51-812","art":"6.51.812","name":"Молдинг Перфом","type":"molding","w":50,"t":8,"len":2000,"price":583,"relief":"flat","url":"https://evroplast.ru/moldingi/6-51-812/"},
+{"id":"ep-u-6-51-419","art":"U.6.51.419","name":"Молдинг Перфом","type":"molding","w":80,"t":13,"len":2000,"price":645,"relief":"flat","url":"https://evroplast.ru/moldingi/U-6-51-419/"},
+{"id":"ep-u-6-51-418","art":"U.6.51.418","name":"Молдинг Перфом","type":"molding","w":60,"t":13,"len":2000,"price":499,"relief":"classic","url":"https://evroplast.ru/moldingi/U-6-51-418/"},
+{"id":"ep-u-6-51-420","art":"U.6.51.420","name":"Молдинг Перфом","type":"molding","w":120,"t":13,"len":2000,"price":1042,"relief":"flat","url":"https://evroplast.ru/moldingi/U-6-51-420/"},
+{"id":"ep-6-51-422","art":"6.51.422","name":"Молдинг Перфом","type":"molding","w":25,"t":11,"len":2000,"price":247,"relief":"round","url":"https://evroplast.ru/moldingi/6-51-422/"},
+{"id":"ep-6-51-426","art":"6.51.426","name":"Молдинг Перфом","type":"molding","w":40,"t":16,"len":2000,"price":454,"relief":"classic","url":"https://evroplast.ru/moldingi/6-51-426/"}
+];
+const CAT_DATE = '15.12.2026';
+const LCAT = 'molding-catalog:v1';
+let LOC = {put:{}, del:[]};
+try { const o = JSON.parse(localStorage.getItem(LCAT) || 'null');
+  if (o && typeof o === 'object'){ if (o.put && typeof o.put === 'object' && !Array.isArray(o.put)) LOC.put = o.put; if (Array.isArray(o.del)) LOC.del = o.del.map(String); } } catch {}
+const saveLoc = () => { try { localStorage.setItem(LCAT, JSON.stringify(LOC)); } catch {} };
+const locCount = () => Object.keys(LOC.put).length + LOC.del.length;
+const inBase = id => BASE.some(b => b.id === id);
+function buildCat(){
+  const m = new Map(BASE.map(p => [p.id, norm(p.id, p)]));
+  for (const id of LOC.del) m.delete(id);
+  for (const [id, d] of Object.entries(LOC.put)) m.set(id, {...norm(id, d), own:true});
+  cat = sortCat([...m.values()]);
+}
+const catList = () => cat && cat.length ? cat : DEMO;
+const isDemo = () => !(cat && cat.length);
+const norm = (id, d) => ({id:String(id), art:String(d?.art ?? '').slice(0, 60), name:String(d?.name ?? '').slice(0, 120),
+  type:has(TYPES, d?.type) ? d.type : 'molding', w:clamp(num(d?.w) || 30, 1, 1000), t:clamp(num(d?.t) || 15, 1, 1000),
+  len:clamp(num(d?.len) || 2000, 100, 10000), price:Math.max(0, num(d?.price)), relief:has(RELIEFS, d?.relief) ? d.relief : 'classic',
+  url:/^https:\/\/[^\s"'<>]+$/.test(String(d?.url ?? '')) ? String(d.url).slice(0, 300) : ''});
+const sortCat = a => a.sort((x, y) => ORDER[x.type] - ORDER[y.type] || x.w - y.w || x.art.localeCompare(y.art));
+const tierName = k => !S.rail.on ? 'Рамки' : k === 'up' ? 'Верхний ярус' : 'Нижний ярус';
+const toast = s => { const t = $('#toast'); t.textContent = s; t.classList.add('on'); clearTimeout(tt); tt = setTimeout(() => t.classList.remove('on'), 2400); };
+const save = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch {} };
+
+const customProf = role => { const c = role === 'corn', h = clamp(Math.round(num(S[role].hgt)) || (c ? 120 : 100), 10, 600);
+  return {id:'custom-' + role, art:'Свой размер', name:c ? 'Карниз' : 'Плинтус', type:c ? 'cornice' : 'baseboard', w:h, t:Math.round(h * (c ? .7 : .18)), len:2000, price:0, relief:c ? 'ogee' : 'step', custom:true}; };
+const NEAR = {frame:40, inner:20, inner2:12, rail:80, casing:60};
+function pick(id, role){
+  const L = catList(), t = ROLE_T[role] || 'molding';
+  if (role === 'corn' || role === 'base'){
+    if (id === 'custom') return customProf(role);
+    const f = L.find(p => p.id === id); if (f) return f;
+    return L.find(p => p.type === t) || customProf(role);
+  }
+  let opts = L.filter(p => p.type === t); if (!opts.length) opts = L; if (!opts.length) return null;
+  const f = L.find(p => p.id === id); if (f) return f;
+  const v = NEAR[role] || 40;
+  return opts.reduce((a, b) => Math.abs(b.w - v) < Math.abs(a.w - v) ? b : a);
+}
+
+function ratios(T, n){
+  if (T.rhythm === 'custom'){ const v = String(T.custom).split(/[^\d.,]+/).map(num).filter(x => x > 0); if (v.length) return Array.from({length:n}, (_, i) => v[i % v.length]); }
+  const r = Array(n).fill(1);
+  if (T.rhythm === 'center' && n >= 3){ if (n % 2) r[(n - 1) / 2] = 1.8; else { r[n / 2 - 1] = 1.5; r[n / 2] = 1.5; } }
+  return r;
+}
+
+const split = (len, L) => { const out = []; while (len > L){ out.push(L); len -= L; } if (len > 0) out.push(len); return out; };
+function pack(pieces, L, kerf){
+  const bars = [];
+  for (const pc of [...pieces].sort((a, b) => b.len - a.len)){
+    let best = null, bestRem = Infinity;
+    for (const b of bars){ const rem = L - b.used - pc.len - (b.items.length ? kerf : 0); if (rem >= -0.01 && rem < bestRem){ best = b; bestRem = rem; } }
+    if (!best){ best = {used:0, items:[]}; bars.push(best); }
+    best.used += pc.len + (best.items.length ? kerf : 0); best.items.push(pc);
+  }
+  return bars;
+}
+
+const subtract = (segs, a, b) => segs.flatMap(sg => { const [s, e] = sg; if (b <= s || a >= e) return [sg]; const out = []; if (a > s) out.push([s, a, sg[2], false]); if (b < e) out.push([b, e, false, sg[3]]); return out; });
+const hit = (a, b) => a.x < b.x + b.w && a.x + a.w > b.x && a.y < b.y + b.h && a.y + a.h > b.y;
+const inside = (a, b) => a.x >= b.x && a.y >= b.y && a.x + a.w <= b.x + b.w && a.y + a.h <= b.y + b.h;
+
+function compute(){
+  const W = clamp(Math.round(num(S.W)) || 3000, 300, 30000), H = clamp(Math.round(num(S.H)) || 2700, 300, 10000), warn = [];
+  const pc = S.corn.on ? pick(S.corn.pid, 'corn') : null, pb = S.base.on ? pick(S.base.pid, 'base') : null, pr = S.rail.on ? pick(S.rail.pid, 'rail') : null;
+  const holesAll = S.ops.some(o => o.type !== 'socket'), pk = S.casing.on && holesAll ? pick(S.casing.pid, 'casing') : null, c = pk ? pk.w : 0;
+  const no = {door:0, window:0, socket:0};
+  const ops = S.ops.map(o => {
+    const t = has(OPN, o.type) ? o.type : 'socket', name = `${OPN[t]} ${++no[t]}`;
+    if (t === 'socket') return {t, name, x:num(o.x) - SOCK / 2, y:H - num(o.y) - SOCK / 2, w:SOCK, h:SOCK};
+    const w = clamp(num(o.w), 100, W), h = clamp(num(o.h), 100, H), x = num(o.x), y = t === 'door' ? H - h : H - num(o.y) - h;
+    if (x < 0 || x + w > W || y - c < 0 || y + h > H) warn.push(`${name} выходит за границы стены.`);
+    return {t, name, x, y, w, h, c, occ:{x:x - c, y:y - c, w:w + 2 * c, h:t === 'door' ? h + c : h + 2 * c}};
+  });
+  const holes = ops.filter(o => o.t !== 'socket');
+  const top = pc ? pc.w : 0, bot = H - (pb ? pb.w : 0), bands = [];
+  const band = (p, y, h, o, name) => { let segs = [[0, W]]; for (const q of holes) if (q.occ.y < y + h && q.occ.y + q.occ.h > y) segs = subtract(segs, q.occ.x, q.occ.x + q.occ.w);
+    const b = {p, y, h, o, name, segs:segs.filter(([s, e]) => e - s > 10)}; bands.push(b); return b; };
+  if (pc) band(pc, 0, pc.w, 'top', 'Карниз');
+  if (pb) band(pb, bot, pb.w, 'bottom', 'Плинтус');
+  let zones = [['up', top, bot]], rail = null;
+  if (pr){
+    let rt = Math.round(H - num(S.rail.h) - pr.w / 2);
+    const lo = top + 200, hi = bot - 200 - pr.w;
+    if (lo > hi) warn.push('Стена слишком низкая для разделителя.');
+    else {
+      if (rt < lo || rt > hi){ warn.push('Разделитель не помещается на заданной высоте — сдвинут в допустимые пределы.'); rt = clamp(rt, lo, hi); }
+      rail = band(pr, rt, pr.w, 'top', 'Разделитель');
+      zones = [['up', top, rt], ['lo', rt + pr.w, bot]];
+    }
+  }
+  const side = clamp(num(S.side), 0, W / 2), gap = clamp(num(S.gap), 0, W), frames = [];
+  for (const [k, z0, z1] of zones){
+    const T = S[k], n = clamp(Math.round(num(T.n)), 0, 8); if (!n) continue;
+    const p = pick(T.pid, 'frame'); if (!p) continue;
+    const y = Math.round(z0 + num(T.mt)), h = Math.round(z1 - num(T.mb)) - y, min = 2 * p.w + 40;
+    if (h < min){ warn.push(`${tierName(k)}: рамки не помещаются по высоте — уменьшите отступы.`); continue; }
+    const hits = holes.filter(o => o.occ.y < y + h + gap && o.occ.y + o.occ.h > y - gap);
+    let segs = [[0, W, true, true]]; for (const o of hits) segs = subtract(segs, o.occ.x, o.occ.x + o.occ.w);
+    const us = segs.map(([s, e, l, r]) => [s + (l ? side : gap), e - (r ? side : gap)]).filter(([a, b]) => b - a >= min);
+    const cnt = us.map(() => 1);
+    for (let left = n - us.length; left > 0; left--){
+      let bi = -1, bw = 0;
+      us.forEach(([a, b], i) => { const cur = (b - a - (cnt[i] - 1) * gap) / cnt[i], nxt = (b - a - cnt[i] * gap) / (cnt[i] + 1); if (nxt >= min && cur > bw){ bw = cur; bi = i; } });
+      if (bi < 0) break; cnt[bi]++;
+    }
+    const nest = clamp(Math.round(num(T.nest)) || 1, 1, 3);
+    const lv = [nest >= 2 && {p:pick(T.ipid, 'inner'), d:Math.max(0, num(T.ioff))}, nest >= 3 && {p:pick(T.ipid2, 'inner2'), d:Math.max(0, num(T.ioff2))}].filter(Boolean);
+    let small = false, narrow = !us.length && !hits.length;
+    us.forEach(([a, b], si) => {
+      const m = cnt[si], r = ratios(T, m), sum = r.reduce((q, v) => q + v, 0), avail = b - a - (m - 1) * gap;
+      const ws = r.map(v => Math.floor(avail * v / sum));
+      if (ws.some(w => w < min)){ narrow = true; return; }
+      let x = a + (avail - ws.reduce((q, v) => q + v, 0)) / 2;
+      ws.forEach((w, i) => {
+        const f = {k, i, x, y, w, h, p, ins:[]};
+        let cur = f;
+        for (const l of lv){
+          const d = cur.p.w + l.d, r = {x:cur.x + d, y:cur.y + d, w:cur.w - 2 * d, h:cur.h - 2 * d, p:l.p};
+          if (r.w < 2 * l.p.w + 30 || r.h < 2 * l.p.w + 30){ small = true; break; }
+          f.ins.push(r); cur = r;
+        }
+        frames.push(f); x += w + gap;
+      });
+    });
+    if (narrow) warn.push(`${tierName(k)}: рамки не помещаются по ширине — уменьшите отступы или количество.`);
+    if (small) warn.push(`${tierName(k)}: внутренняя рамка не помещается — уменьшите отступ внутрь.`);
+    if (S.fill) for (const o of hits){
+      const ox = Math.round(o.occ.x), ow = Math.round(o.occ.w), fm = Math.max(min, 200); if (ow < fm) continue;
+      const aB = Math.round(o.occ.y - gap); if (aB - y >= fm) frames.push({k, x:ox, y, w:ow, h:aB - y, p, ins:[], fill:'над проёмом'});
+      const bT = Math.round(o.occ.y + o.occ.h + gap); if (y + h - bT >= fm) frames.push({k, x:ox, y:bT, w:ow, h:y + h - bT, p, ins:[], fill:'под проёмом'});
+    }
+  }
+  frames.sort((a, b) => (a.k === 'up' ? 0 : 1) - (b.k === 'up' ? 0 : 1) || a.x - b.x);
+  for (const s of ops.filter(o => o.t === 'socket')){
+    const r = {x:s.x - 10, y:s.y - 10, w:s.w + 20, h:s.h + 20};
+    const ring = f => hit(r, f) && !inside(r, {x:f.x + f.p.w, y:f.y + f.p.w, w:f.w - 2 * f.p.w, h:f.h - 2 * f.p.w});
+    if (frames.some(f => ring(f) || f.ins.some(ring)) || bands.some(b => b.segs.some(([a, e]) => hit(r, {x:a, y:b.y, w:e - a, h:b.h}))))
+      warn.push(`${s.name} попадает на молдинг — сдвиньте её или рамку.`);
+  }
+  const groups = new Map();
+  const add = (p, len, what) => { let g = groups.get(p.id); if (!g) groups.set(p.id, g = {p, pieces:[]}); const parts = split(Math.round(len), p.len); for (const l of parts) g.pieces.push({len:l, what, joint:parts.length > 1}); };
+  for (const b of bands) for (const [s, e] of b.segs) add(b.p, e - s, b.name.toLowerCase());
+  for (const f of frames){ for (const L of [f.w, f.w, f.h, f.h]) add(f.p, L, f.ins.length ? 'наружная рамка' : 'рамка'); for (const r of f.ins) for (const L of [r.w, r.w, r.h, r.h]) add(r.p, L, 'внутренняя рамка'); }
+  if (pk) for (const o of holes) for (const L of o.t === 'door' ? [o.w + 2 * c, o.h + c, o.h + c] : [o.w + 2 * c, o.w + 2 * c, o.h + 2 * c, o.h + 2 * c]) add(pk, L, 'наличник');
+  const kerf = clamp(num(S.kerf), 0, 20);
+  const spec = [...groups.values()].map(g => { const bars = pack(g.pieces, g.p.len, kerf), total = g.pieces.reduce((a, b) => a + b.len, 0);
+    return {...g, bars, total, cost:bars.length * g.p.price, waste:bars.length ? 1 - total / (bars.length * g.p.len) : 0}; });
+  return {W, H, top, bot, rail, bands, frames, spec, warn, ops, pk};
+}
+
+function draw(m){
+  const {W, H, fs} = m, dims = S.dims, byX = (a, b) => a.x - b.x, lo = m.frames.filter(f => f.k === 'lo').sort(byX), up = m.frames.filter(f => f.k === 'up').sort(byX);
+  const holes = m.ops.filter(o => o.t !== 'socket'), socks = m.ops.filter(o => o.t === 'socket');
+  const padT = dims ? fs * 4.6 : fs * .8, padL = dims ? fs * 3.2 : fs * .8, padR = dims ? fs * 3.4 : fs * .8;
+  const padB = dims ? fs * 1.4 + (lo.length ? fs * 2.2 : 0) + (holes.length ? fs * 2.2 : 0) : fs * 1.2;
+  const vb = {x:-padL, y:-padT, w:W + padL + padR, h:H + padT + padB};
+  const base = S.mcol === 'wall' ? S.wall : S.mcol === 'custom' ? S.mcustom : '#f3f1ec';
+  const used = new Map();
+  const g = (p, s) => { let u = used.get(p.id); if (!u) used.set(p.id, u = {i:used.size, p, s:new Set()}); u.s.add(s); return `url(#g${u.i}${s[0]})`; };
+  const off = p => Math.max(3, p.t * .4);
+  const ring = (r, p, o) => { const {x, y, w, h} = r, q = p.w; return `<path d="M${x + o} ${y + o}h${w}v${h}h${-w}zM${x + o + q} ${y + o + q}v${h - 2 * q}h${w - 2 * q}v${2 * q - h}z"/>`; };
+  const quad = (r, p) => { const {x, y, w, h} = r, q = p.w, X = x + w, Y = y + h;
+    return `<polygon points="${x},${y} ${X},${y} ${X - q},${y + q} ${x + q},${y + q}" fill="${g(p, 'top')}"/>`
+      + `<polygon points="${x},${Y} ${X},${Y} ${X - q},${Y - q} ${x + q},${Y - q}" fill="${g(p, 'bottom')}"/>`
+      + `<polygon points="${x},${y} ${x + q},${y + q} ${x + q},${Y - q} ${x},${Y}" fill="${g(p, 'left')}"/>`
+      + `<polygon points="${X},${y} ${X - q},${y + q} ${X - q},${Y - q} ${X},${Y}" fill="${g(p, 'right')}"/>`; };
+  let sh = '', mo = '', tx = '', dm = '';
+  for (const b of m.bands) for (const [s, e] of b.segs){ sh += `<rect x="${s}" y="${b.y + off(b.p) * .6}" width="${e - s}" height="${b.h}"/>`; mo += `<rect x="${s}" y="${b.y}" width="${e - s}" height="${b.h}" fill="${g(b.p, b.o)}"/>`; }
+  for (const f of m.frames){ sh += ring(f, f.p, off(f.p)); mo += quad(f, f.p); for (const r of f.ins){ sh += ring(r, r.p, off(r.p)); mo += quad(r, r.p); } }
+  let op = '', so = '';
+  const sw = fs * .03;
+  for (const o of holes){
+    const {x, y, w, h} = o, X = x + w, Y = y + h;
+    if (o.t === 'door'){
+      op += `<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="#ebe5da" stroke="rgba(0,0,0,.25)" stroke-width="${sw}"/>`
+        + `<g fill="none" stroke="rgba(0,0,0,.14)" stroke-width="${sw}"><rect x="${x + w * .14}" y="${y + h * .07}" width="${w * .72}" height="${h * .38}"/><rect x="${x + w * .14}" y="${y + h * .52}" width="${w * .72}" height="${h * .4}"/></g>`
+        + `<circle cx="${x + w * .87}" cy="${y + h * .49}" r="${Math.max(12, w * .025)}" fill="#a09a90"/>`;
+    } else {
+      const fr = Math.min(60, w * .08, h * .08);
+      op += `<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="#f6f6f3" stroke="rgba(0,0,0,.25)" stroke-width="${sw}"/><rect x="${x + fr}" y="${y + fr}" width="${w - 2 * fr}" height="${h - 2 * fr}" fill="url(#glass)"/>`
+        + (w > 1000 ? `<rect x="${x + w / 2 - fr / 2}" y="${y + fr}" width="${fr}" height="${h - 2 * fr}" fill="#f6f6f3"/>` : '');
+      so += `<rect x="${x - 50}" y="${Y}" width="${w + 100}" height="35" fill="#f6f6f3" stroke="rgba(0,0,0,.25)" stroke-width="${sw}"/>`;
+    }
+    if (m.pk){
+      const c = o.c, p = m.pk, r = o.occ, d = off(p);
+      if (o.t === 'door'){
+        sh += `<rect x="${r.x + d}" y="${r.y + d}" width="${r.w}" height="${c}"/><rect x="${r.x + d}" y="${y + d}" width="${c}" height="${h}"/><rect x="${X + d}" y="${y + d}" width="${c}" height="${h}"/>`;
+        mo += `<polygon points="${r.x},${r.y} ${X + c},${r.y} ${X},${y} ${x},${y}" fill="${g(p, 'top')}"/>`
+          + `<polygon points="${r.x},${r.y} ${x},${y} ${x},${H} ${r.x},${H}" fill="${g(p, 'left')}"/>`
+          + `<polygon points="${X + c},${r.y} ${X},${y} ${X},${H} ${X + c},${H}" fill="${g(p, 'right')}"/>`;
+      } else { sh += ring(r, p, d); mo += quad(r, p); }
+    }
+  }
+  for (const s of socks){
+    const cx = s.x + s.w / 2, cy = s.y + s.h / 2;
+    so += `<rect x="${s.x}" y="${s.y}" width="${s.w}" height="${s.h}" rx="12" fill="#fbfbf9" stroke="rgba(0,0,0,.3)" stroke-width="3"/><circle cx="${cx}" cy="${cy}" r="27" fill="none" stroke="rgba(0,0,0,.3)" stroke-width="3"/><circle cx="${cx - 11}" cy="${cy}" r="5" fill="rgba(0,0,0,.45)"/><circle cx="${cx + 11}" cy="${cy}" r="5" fill="rgba(0,0,0,.45)"/>`;
+  }
+  if (dims){
+    const lc = lum(S.wall) > .3 ? 'rgba(20,22,25,.62)' : 'rgba(255,255,255,.8)';
+    for (const f of m.frames){ const s = `${fmt(f.w)} × ${fmt(f.h)}`, z = fs * .78, r = f.ins[f.ins.length - 1] || f;
+      if (s.length * z * .58 < r.w - 2 * r.p.w - fs * .4) tx += `<text x="${f.x + f.w / 2}" y="${f.y + f.h / 2}" font-size="${z}" fill="${lc}" text-anchor="middle" dominant-baseline="central" font-family="Manrope, Arial, sans-serif" font-weight="600">${s}</text>`; }
+    for (const o of holes){
+      const z = fs * .72, cx = o.x + o.w / 2, cy = o.y + o.h / 2, s = `${fmt(o.w)} × ${fmt(o.h)}`;
+      if (s.length * z * .58 < o.w - fs * .4) tx += `<text x="${cx}" y="${cy}" font-size="${z}" fill="rgba(20,22,25,.62)" text-anchor="middle" dominant-baseline="central" font-family="Manrope, Arial, sans-serif" font-weight="600">${s}${o.t === 'window' ? `<tspan x="${cx}" dy="${z * 1.35}">от пола ${fmt(H - o.y - o.h)}</tspan>` : ''}</text>`;
+    }
+    const T = fs * .3, E = fs * .55;
+    let path = '', text = '';
+    const tk = (x, y) => `M${x - T} ${y + T}L${x + T} ${y - T}`;
+    const size = (L, s) => { const need = s.length * fs * .6; return L >= need + fs * .5 ? fs : L >= need * .72 + fs * .3 ? fs * .72 : 0; };
+    const dH = (x1, x2, y) => { const L = x2 - x1; if (L < .5) return; path += `M${x1} ${y}H${x2}M${x1} ${y - E}V${y + E}M${x2} ${y - E}V${y + E}` + tk(x1, y) + tk(x2, y);
+      const s = fmt(L), z = size(L, s); if (z) text += `<text x="${(x1 + x2) / 2}" y="${y - fs * .35}" font-size="${z}" text-anchor="middle">${s}</text>`; };
+    const dV = (y1, y2, x) => { const L = y2 - y1; if (L < .5) return; path += `M${x} ${y1}V${y2}M${x - E} ${y1}H${x + E}M${x - E} ${y2}H${x + E}` + tk(x, y1) + tk(x, y2);
+      const s = fmt(L), z = size(L, s); if (z){ const a = x - fs * .35, b = (y1 + y2) / 2; text += `<text x="${a}" y="${b}" font-size="${z}" text-anchor="middle" transform="rotate(-90 ${a} ${b})">${s}</text>`; } };
+    const chain = (fr, y) => { const xs = [0, ...fr.flatMap(f => [f.x, f.x + f.w]), W]; for (let i = 0; i < xs.length - 1; i++) dH(xs[i], xs[i + 1], y); };
+    if (up.length) chain(up, -fs * 1.6);
+    dH(0, W, up.length ? -fs * 3.6 : -fs * 1.6);
+    dV(0, H, -fs * 1.7);
+    if (lo.length) chain(lo, H + fs * 2.3);
+    if (holes.length){
+      const yo = H + (lo.length ? fs * 4.5 : fs * 2.3), xs = [...new Set([0, ...holes.flatMap(o => [o.x, o.x + o.w]).map(v => clamp(v, 0, W)), W])].sort((a, b) => a - b);
+      for (let i = 0; i < xs.length - 1; i++) dH(xs[i], xs[i + 1], yo);
+    }
+    const ys = new Set([0, H, m.top, m.bot]);
+    if (m.rail){ ys.add(m.rail.y); ys.add(m.rail.y + m.rail.h); }
+    for (const fr of [up.find(f => !f.fill), lo.find(f => !f.fill)]) if (fr){ ys.add(fr.y); ys.add(fr.y + fr.h); }
+    const yy = [...ys].sort((a, b) => a - b); for (let i = 0; i < yy.length - 1; i++) dV(yy[i], yy[i + 1], W + fs * 1.7);
+    dm = `<path class="dl" fill="none" stroke-width="${fs * .06}" d="${path}"/><g class="dm" font-family="Manrope, Arial, sans-serif" font-weight="600">${text}</g>`;
+  }
+  const defs = `<defs><linearGradient id="glass" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#e3ecf1"/><stop offset="1" stop-color="#b7c9d4"/></linearGradient><linearGradient id="wallg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${shade(S.wall, 1.05)}"/><stop offset="1" stop-color="${shade(S.wall, .92)}"/></linearGradient><filter id="blur"><feGaussianBlur stdDeviation="${Math.max(2, fs * .07)}"/></filter>`
+    + [...used.values()].map(u => [...u.s].map(s => `<linearGradient id="g${u.i}${s[0]}" ${GV[s]}>${stops(u.p, s, base).map(([o, c]) => `<stop offset="${o.toFixed(3)}" stop-color="${c}"/>`).join('')}</linearGradient>`).join('')).join('') + '</defs>';
+  const inner = defs + `<rect x="0" y="0" width="${W}" height="${H}" fill="url(#wallg)"/>${op}<g filter="url(#blur)" fill="#000" fill-rule="evenodd" opacity=".3">${sh}</g><g stroke="rgba(0,0,0,.14)" stroke-width="${fs * .02}">${mo}</g>${so}<rect class="fl" x="${-fs * .8}" y="${H}" width="${W + fs * 1.6}" height="${fs * .5}"/>${tx}${dm}`;
+  return {vb, inner};
+}
+
+function update(){
+  M = compute();
+  const cw = $('#draw').clientWidth || 700, ch = Math.max(320, innerHeight * .66);
+  const ppm = Math.min(cw / (M.W * 1.18), ch / (M.H * 1.3)), mx = Math.max(M.W, M.H);
+  M.fs = clamp(12.5 / ppm, mx / 60, mx / 22);
+  const d = draw(M), svg = $('#svg');
+  svg.setAttribute('viewBox', `${d.vb.x} ${d.vb.y} ${d.vb.w} ${d.vb.h}`);
+  svg.innerHTML = d.inner;
+  renderFigs(); renderSpec(); syncVis(); save();
+}
+
+const totals = () => ({bars:M.spec.reduce((a, g) => a + g.bars.length, 0), m:M.spec.reduce((a, g) => a + g.total, 0) / 1000, sum:M.spec.reduce((a, g) => a + g.cost, 0)});
+
+const roles = g => [...new Set(g.pieces.map(x => x.what))].join(', ');
+const lenTxt = l => l % 1000 === 0 ? `${l / 1000} м` : `${fmt(l)} мм`;
+function renderFigs(){
+  const {bars, m, sum} = totals(), nf = M.frames.length, ni = M.frames.reduce((a, f) => a + f.ins.length, 0);
+  const lens = new Set(M.spec.map(g => g.p.len)), noPrice = M.spec.filter(g => !g.p.price);
+  $('#figs').innerHTML = [
+    [nf, plural(nf, 'рамка', 'рамки', 'рамок') + (ni ? `, внутри них ещё ${ni}` : ' на стене')],
+    [bars, `${plural(bars, 'планка', 'планки', 'планок')} всего${lens.size === 1 ? ` по ${lenTxt([...lens][0])}` : ''}`],
+    [m.toLocaleString('ru-RU', {maximumFractionDigits:1}), 'пог. м — длина всех отрезков'],
+    [sum ? money(sum) : '—', !sum ? 'цены не указаны' : noPrice.length ? `без ${noPrice.map(g => g.p.custom ? g.p.name.toLowerCase() + 'а' : g.p.art).join(' и ')} — нет цены` : 'по ценам каталога']]
+    .map(([b, s], i) => `<div class="fig${i === 3 ? ' sum' : ''}"><b>${b}</b><span>${s}</span></div>`).join('');
+  $('#order').hidden = !M.spec.length;
+  $('#order').innerHTML = `<div class="ord-h"><b>Что заказать</b><button type="button" id="toSpec">Отрезки и раскрой ↓</button></div>`
+    + M.spec.map(g => `<div class="ord-r"><div><b>${esc(g.p.art || '—')}</b> ${esc(g.p.name)} · ${g.p.w} мм<small>${esc(roles(g))}</small></div>`
+      + `<div class="ord-q"><b>${g.bars.length} шт</b><small>планки по ${lenTxt(g.p.len)}</small></div>`
+      + `<div class="ord-s">${g.p.price ? money(g.cost) : '—'}<small>${g.p.price ? `${money(g.p.price)} за шт` : 'нет цены'}</small></div></div>`).join('')
+    + `<div class="ord-r ord-t"><div>Итого</div><div class="ord-q">${bars} шт</div><div class="ord-s">${sum ? money(sum) : '—'}</div></div>`;
+  $('#warn').hidden = !M.warn.length; $('#warn').textContent = M.warn.join(' ');
+  $('#demoNote').hidden = !isDemo();
+}
+
+function renderSpec(){
+  $('#specBody').innerHTML = M.spec.map(g => {
+    const cnt = new Map(); for (const pc of g.pieces) cnt.set(pc.len, (cnt.get(pc.len) || 0) + 1);
+    const cuts = [...cnt].sort((a, b) => b[0] - a[0]).map(([l, c]) => `<span class="cut">${fmt(l)} × ${c}</span>`).join(' ');
+    return `<tr><td><b>${esc(g.p.art || '—')}</b> ${esc(g.p.name)}<small>${TYPES[g.p.type]} ${g.p.w} мм · планка ${fmt(g.p.len)} мм${g.p.price ? ` · ${money(g.p.price)}` : ''}</small></td>`
+      + `<td>${cuts}${g.pieces.some(x => x.joint) ? '<small>Есть стыки: элемент длиннее планки</small>' : ''}</td>`
+      + `<td class="n"><b>${g.bars.length}</b><small>отход ${Math.round(g.waste * 100)} %</small></td><td class="n">${g.p.price ? money(g.cost) : '—'}</td></tr>`;
+  }).join('') || '<tr><td colspan="4">Нет элементов — добавьте рамки, карниз или плинтус.</td></tr>';
+  const by = {};
+  for (const f of M.frames){ const mm = by[f.k] ||= new Map(); const s = `${fmt(f.w)} × ${fmt(f.h)} мм` + f.ins.map(r => `, внутри ${fmt(r.w)} × ${fmt(r.h)}`).join('') + (f.fill ? ` (${f.fill})` : ''); mm.set(s, (mm.get(s) || 0) + 1); }
+  $('#sizes').innerHTML = Object.entries(by).map(([k, mm]) => `<div class="sz"><b>${tierName(k)}</b>${[...mm].map(([s, c]) => `<span>${s}${c > 1 ? ` — ${c} шт` : ''}</span>`).join('')}</div>`).join('') || '<p class="mute">Рамок нет.</p>';
+  $('#cutmap').innerHTML = M.spec.map(g => `<h4>${esc(g.p.art)} ${esc(g.p.name)} — ${g.bars.length} × ${fmt(g.p.len)} мм</h4><div class="bars">`
+    + g.bars.map(b => `<div class="bar">${b.items.map(it => `<i style="width:${(it.len / g.p.len * 100).toFixed(2)}%" title="${it.len} мм, ${it.what}">${it.len / g.p.len > .1 ? fmt(it.len) : ''}</i>`).join('')}${(g.p.len - b.used) / g.p.len > .1 ? `<u>${fmt(g.p.len - b.used)}</u>` : ''}</div>`).join('') + '</div>').join('');
+}
+
+function summary(){
+  const L = [`Стена: ${fmt(M.W)} × ${fmt(M.H)} мм`];
+  for (const o of M.ops) L.push(o.t === 'socket' ? `${o.name}: центр ${fmt(o.x + o.w / 2)} мм от левого края, ${fmt(M.H - o.y - o.h / 2)} мм от пола`
+    : `${o.name}: ${fmt(o.w)} × ${fmt(o.h)} мм, ${fmt(o.x)} мм от левого края${o.t === 'window' ? `, низ на ${fmt(M.H - o.y - o.h)} мм от пола` : ''}`);
+  if (M.pk) L.push(`Наличник: ${M.pk.art} ${M.pk.name}`);
+  for (const b of M.bands) L.push(`${b.name}${b === M.rail ? ` (центр на ${fmt(M.H - b.y - b.h / 2)} мм от пола)` : ''}: ${b.p.custom ? `свой размер, высота ${b.p.w} мм` : `${b.p.art} ${b.p.name} (${b.p.w} мм)`}`);
+  for (const k of ['up', 'lo']){
+    const fr = M.frames.filter(f => f.k === k); if (!fr.length) continue;
+    const mm = new Map(); for (const f of fr){ const s = `${fmt(f.w)} × ${fmt(f.h)}`; mm.set(s, (mm.get(s) || 0) + 1); }
+    const lvls = [fr[0].p, ...(fr.find(f => f.ins.length)?.ins || []).map(r => r.p)];
+    L.push(`${tierName(k)}: ${fr.length} ${plural(fr.length, 'рамка', 'рамки', 'рамок')} — ${[...mm].map(([s, c]) => `${s}${c > 1 ? ` (${c} шт)` : ''}`).join(', ')} мм`);
+    L.push(lvls.length > 1 ? `   профили: ${lvls.map((p, i) => `${['наружная', 'внутренняя', 'третья'][i]} ${p.art} (${p.w} мм)`).join(', ')}` : `   профиль: ${lvls[0].art} (${lvls[0].w} мм)`);
+  }
+  L.push('', 'Материал:');
+  for (const g of M.spec) L.push(`${g.p.art} ${g.p.name}, ${g.p.w} мм (${roles(g)}) — ${g.bars.length} ${plural(g.bars.length, 'планка', 'планки', 'планок')} по ${fmt(g.p.len)} мм${g.p.price ? ` = ${money(g.cost)}` : ''}`);
+  const t = totals();
+  L.push('', `Итого: ${t.bars} ${plural(t.bars, 'планка', 'планки', 'планок')}, ${t.m.toLocaleString('ru-RU', {maximumFractionDigits:1})} пог. м${t.sum ? `, ${money(t.sum)}` : ''}`);
+  return L.join('\n');
+}
+
+async function copy(text){
+  try { await navigator.clipboard.writeText(text); toast('Скопировано'); }
+  catch { $('#cpyTa').value = text; $('#cpy').hidden = false; $('#cpyTa').focus(); $('#cpyTa').select(); }
+}
+
+async function makePNG(){
+  const PW = 1800, pad = 80, d = draw(M), h = PW * d.vb.h / d.vb.w;
+  const s = `<svg xmlns="http://www.w3.org/2000/svg" width="${PW}" height="${h}" viewBox="${d.vb.x} ${d.vb.y} ${d.vb.w} ${d.vb.h}"><style>.dl{stroke:#33373c}.dm{fill:#33373c}.fl{fill:#b59c7c}</style>${d.inner}</svg>`;
+  const img = new Image();
+  await new Promise((res, rej) => { img.onload = res; img.onerror = rej; img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(s); });
+  const lh = 42, c = document.createElement('canvas'), x = c.getContext('2d');
+  x.font = '500 28px Manrope, Arial, sans-serif';
+  const lines = summary().split('\n').flatMap(t => { const out = []; let cur = ''; for (const w of t.split(' ')){ const nx = cur ? cur + ' ' + w : w; if (cur && x.measureText(nx).width > PW){ out.push(cur); cur = '   ' + w; } else cur = nx; } out.push(cur); return out; });
+  c.width = PW + pad * 2; c.height = Math.ceil(pad + 70 + h + 50 + lines.length * lh + pad);
+  x.fillStyle = '#ffffff'; x.fillRect(0, 0, c.width, c.height);
+  x.fillStyle = '#15171a'; x.font = '600 56px "Cormorant Garamond", Georgia, serif'; x.fillText('Раскладка молдингов', pad, pad + 30);
+  x.drawImage(img, pad, pad + 70, PW, h);
+  x.font = '500 28px Manrope, Arial, sans-serif';
+  lines.forEach((t, i) => { x.fillStyle = /^(Материал|Итого)/.test(t) ? '#0b5d63' : '#15171a'; x.fillText(t, pad, pad + 70 + h + 60 + i * lh); });
+  return new Promise((res, rej) => c.toBlob(b => b ? res(b) : rej(new Error('blob')), 'image/png'));
+}
+
+function fillSelects(){
+  const L = catList(), o = p => `<option value="${esc(p.id)}">${p.w} мм · ${esc(p.art)} · ${esc(p.name)}</option>`;
+  for (const sel of $$('select[data-def]')){
+    if (sel === document.activeElement) continue;
+    const role = sel.dataset.def, t = ROLE_T[role] || 'molding', own = role === 'corn' || role === 'base';
+    let opts = L.filter(p => p.type === t); if (!opts.length && !own) opts = L;
+    const others = L.filter(p => !opts.includes(p)), cur = pick(getPath(S, sel.dataset.k), role);
+    sel.innerHTML = (own ? '<option value="custom">Свой размер — указать высоту</option>' : '') + opts.map(o).join('')
+      + (others.length ? `<optgroup label="${own ? 'Из каталога' : 'Другие'}">${others.map(o).join('')}</optgroup>` : '');
+    sel.value = cur ? (cur.custom ? 'custom' : cur.id) : '';
+  }
+}
+
+function renderOps(){
+  const box = $('#ops'), a = document.activeElement;
+  if (box.contains(a) && a.tagName === 'INPUT') return;
+  const no = {door:0, window:0, socket:0};
+  box.innerHTML = S.ops.map((o, i) => {
+    const t = has(OPN, o.type) ? o.type : 'socket', name = `${OPN[t]} ${++no[t]}`;
+    const f = (key, lab) => `<label>${lab}<span class="in"><input id="i-op${i}-${key}" data-k="ops.${i}.${key}" type="number" inputmode="numeric" step="10"><em>мм</em></span></label>`;
+    const fields = t === 'socket' ? f('x', 'Центр от левого края') + f('y', 'Центр от пола')
+      : f('x', 'От левого края') + f('w', 'Ширина') + f('h', 'Высота') + (t === 'window' ? f('y', 'Низ от пола') : '');
+    return `<div class="op"><div class="op-h"><b>${name}</b><button type="button" data-del="${i}" aria-label="Удалить: ${name}">Удалить</button></div><div class="row2">${fields}</div></div>`;
+  }).join('');
+}
+
+function syncInputs(){
+  renderOps();
+  for (const el of $$('#panel [data-k]')){
+    if (el === document.activeElement || el.tagName === 'SELECT') continue;
+    const v = getPath(S, el.dataset.k);
+    if (el.type === 'checkbox') el.checked = !!v; else el.value = v;
+  }
+  fillSelects();
+}
+
+function syncVis(){
+  for (const el of $$('[data-show]')) el.hidden = !getPath(S, el.dataset.show);
+  for (const el of $$('[data-showeq]')){ const [k, v] = el.dataset.showeq.split('='); el.hidden = getPath(S, k) !== v; }
+  $('#lg-up').textContent = S.rail.on ? 'Рамки — верхний ярус' : 'Рамки';
+  $('#opsExtra').hidden = !S.ops.some(o => o.type !== 'socket');
+  for (const el of $$('[data-showge]')){ const [k, v] = el.dataset.showge.split('='); el.hidden = num(getPath(S, k)) < num(v); }
+  for (const g of $$('[data-seg]')) for (const b of g.querySelectorAll('button')) b.setAttribute('aria-pressed', String(getPath(S, g.dataset.seg)) === b.dataset.v);
+  for (const k of ['up', 'lo']) $(`#lb-${k}-pid`).textContent = num(S[k].nest) > 1 ? 'Наружная рамка' : 'Профиль рамок';
+  syncBar();
+  for (const r of ['corn', 'base']) $(`#h-${r}`).hidden = !(S[r].on && pick(S[r].pid, r).custom);
+  for (const b of $$('[data-add]')) b.disabled = S.ops.length >= 12;
+  for (const b of $$('#mcol button')) b.setAttribute('aria-pressed', b.dataset.v === S.mcol);
+  for (const b of $$('#wallSw button')) b.setAttribute('aria-pressed', b.dataset.c.toLowerCase() === String(S.wall).toLowerCase());
+  $('#undo').disabled = hist.length < 2;
+}
+
+/* frame bar above the wall: shows the main tier, edits every tier at once */
+const barTier = () => num(S.up.n) > 0 || !S.rail.on ? 'up' : 'lo';
+function syncBar(){
+  const k = barTier(), T = S[k], n = clamp(Math.round(num(T.nest)) || 1, 1, 3);
+  for (const b of $$('#fbNest button')) b.setAttribute('aria-pressed', String(n) === b.dataset.v);
+  for (const el of $$('#fbar [data-fblv]')) el.hidden = n < num(el.dataset.fblv);
+  $('#fb-l1').textContent = n > 1 ? 'Наружная рамка' : 'Профиль рамки';
+  let fill = false;
+  for (const el of $$('#fbar [data-fb]')){
+    const f = el.dataset.fb;
+    if (el.tagName === 'SELECT'){ if (el.dataset.k !== `${k}.${f}`){ el.dataset.k = `${k}.${f}`; fill = true; } }
+    else if (el !== document.activeElement) el.value = T[f];
+  }
+  if (fill) fillSelects();
+  const tiers = ['up', 'lo'].filter(t => t === 'up' || S.rail.on), diff = tiers.some(t => num(S[t].nest) !== n);
+  const h = $('#fb-hint');
+  h.hidden = !(n > 1 || diff);
+  h.textContent = diff ? 'Ярусы сейчас настроены по-разному — изменение здесь применится к обоим. Тонкая настройка каждого яруса — в параметрах ниже.'
+    : `Внутри каждой рамки — вторая${n > 2 ? ' и третья' : ''} из другого профиля. ${S.rail.on ? 'Применяется к обоим ярусам.' : ''}`;
+}
+function barSet(f, v){ for (const t of ['up', 'lo']) S[t][f] = v; }
+
+function commit(){
+  const j = JSON.stringify(S);
+  if (j !== hist[hist.length - 1]){ hist.push(j); if (hist.length > 80) hist.shift(); }
+  $('#undo').disabled = hist.length < 2; save();
+}
+function undo(){
+  if (hist.length < 2) return;
+  hist.pop(); S = merge(fresh(), JSON.parse(hist[hist.length - 1]));
+  syncInputs(); update(); toast('Отменено');
+}
+
+function autoFit(){
+  S.up.rhythm = 'eq';
+  let best = 1, bd = Infinity;
+  for (let n = 1; n <= 6; n++){
+    S.up.n = n; const fr = compute().frames.filter(f => f.k === 'up'); if (!fr.length) continue;
+    const dd = Math.abs(Math.log(fr[0].w / fr[0].h / (S.rail.on ? .62 : .5))); if (dd < bd){ bd = dd; best = n; }
+  }
+  S.up.n = best; S.up.rhythm = best >= 3 && best % 2 ? 'center' : 'eq';
+  if (S.rail.on){ S.lo.n = best; S.lo.rhythm = S.up.rhythm; }
+}
+
+const tierHTML = (k, title) => `<section class="grp"${k === 'lo' ? ' data-show="rail.on"' : ''}>
+  <h3 id="lg-${k}">${title}</h3>
+  <div class="row2">
+    <label>Количество<span class="step"><button type="button" data-step="${k}.n" data-d="-1" aria-label="Меньше рамок">−</button><input id="i-${k}-n" data-k="${k}.n" type="number" inputmode="numeric" min="0" max="8"><button type="button" data-step="${k}.n" data-d="1" aria-label="Больше рамок">+</button></span></label>
+    <label>Ритм<select id="i-${k}-rhythm" data-k="${k}.rhythm"><option value="eq">Равные</option><option value="center">Центр шире</option><option value="custom">Свои пропорции</option></select></label>
+  </div>
+  <label data-showeq="${k}.rhythm=custom">Пропорции слева направо, например 1:2:1<input id="i-${k}-custom" data-k="${k}.custom" type="text"></label>
+  <div class="lab">Рамка в рамке</div>
+  <div class="seg" data-seg="${k}.nest"><button type="button" data-v="1">Одинарная</button><button type="button" data-v="2">Двойная</button><button type="button" data-v="3">Тройная</button></div>
+  <label><span id="lb-${k}-pid">Профиль рамок</span><select id="i-${k}-pid" data-k="${k}.pid" data-def="frame"></select></label>
+  <div class="nestlv" data-showge="${k}.nest=2">
+    <label>Внутренняя рамка<select id="i-${k}-ipid" data-k="${k}.ipid" data-def="inner"></select></label>
+    <label>Зазор<span class="in"><input id="i-${k}-ioff" data-k="${k}.ioff" type="number" inputmode="numeric" step="5" title="Расстояние от наружной рамки до внутренней"><em>мм</em></span></label>
+  </div>
+  <div class="nestlv" data-showge="${k}.nest=3">
+    <label>Третья рамка<select id="i-${k}-ipid2" data-k="${k}.ipid2" data-def="inner2"></select></label>
+    <label>Зазор<span class="in"><input id="i-${k}-ioff2" data-k="${k}.ioff2" type="number" inputmode="numeric" step="5" title="Расстояние от внутренней рамки до третьей"><em>мм</em></span></label>
+  </div>
+  <div class="row2">
+    <label>Отступ сверху<span class="in"><input id="i-${k}-mt" data-k="${k}.mt" type="number" inputmode="numeric" step="10"><em>мм</em></span></label>
+    <label>Отступ снизу<span class="in"><input id="i-${k}-mb" data-k="${k}.mb" type="number" inputmode="numeric" step="10"><em>мм</em></span></label>
+  </div>
+</section>`;
+
+/* ---------- catalog ---------- */
+const card = p => `<article class="pc"><div class="face" style="background:${face(p)}"></div><div class="xw">${xsec(p)}<span>${p.w} × ${p.t} мм</span></div>
+  <div class="pc-b"><div class="pc-t"><b>${esc(p.art || 'Без артикула')}</b>${p.demo ? '<span class="tag">демо</span>' : ''}${p.own ? `<span class="tag">${inBase(p.id) ? 'изменён у вас' : 'ваш'}</span>` : ''}</div><div>${esc(p.name)}</div>
+  <div class="mute small">${TYPES[p.type]} · ${RELIEFS[p.relief].toLowerCase()} · планка ${fmt(p.len)} мм${p.url ? ` · <a href="${esc(p.url)}" target="_blank" rel="noopener">на сайте</a>` : ''}</div>
+  <div class="pc-f"><b>${p.price ? money(p.price) : 'Цена не указана'}</b><button class="btn" type="button" data-edit="${esc(p.id)}">${p.demo ? 'Сделать своим' : 'Изменить'}</button></div></div></article>`;
+
+function renderCat(){
+  const L = catList(), q = $('#q').value.trim().toLowerCase(), n = cat ? cat.length : 0;
+  const items = L.filter(p => !q || `${p.art} ${p.name}`.toLowerCase().includes(q));
+  $('#plist').innerHTML = items.map(card).join('') || '<p class="mute">Ничего не нашлось.</p>';
+$('#catStatus').textContent = `${n} ${plural(n, 'профиль', 'профиля', 'профилей')} в каталоге, цены на ${CAT_DATE}. `
+  + (locCount() ? `Ваши правки (${locCount()}) сохранены только на этом устройстве.` : 'Добавленные и изменённые профили сохраняются только на этом устройстве.');
+$('#resetCat').hidden = !locCount();
+}
+
+const clean = p => ({art:p.art, name:p.name, type:p.type, w:p.w, t:p.t, len:p.len, price:p.price, relief:p.relief, url:p.url || ''});
+const store = {
+async put(p){ LOC.put[p.id] = clean(p); LOC.del = LOC.del.filter(x => x !== p.id); saveLoc(); buildCat(); onCat(); },
+async del(id){ delete LOC.put[id]; if (inBase(id) && !LOC.del.includes(id)) LOC.del.push(id); saveLoc(); buildCat(); onCat(); }
+};
+const errMsg = e => e?.code === 'invalid_argument' ? 'Нет прав менять каталог — попросите владельца страницы дать доступ «Участник».'
+  : e?.code === 'quota_exceeded' ? 'Каталог переполнен — удалите лишние профили.' : 'Не удалось сохранить — попробуйте ещё раз.';
+
+function onCat(){ fillSelects(); update(); if (!$('#v-cat').hidden) renderCat(); }
+
+const formVal = () => norm(editing || 'new', {art:$('#f-art').value.trim(), name:$('#f-name').value.trim(), type:$('#f-type').value,
+  w:$('#f-w').value, t:$('#f-t').value, len:$('#f-len').value, price:$('#f-price').value, relief:$('#f-relief').value,
+  url:editing ? catList().find(x => x.id === editing)?.url : ''});
+function prevForm(){ const p = formVal(); $('#f-prev').innerHTML = `<div class="face" style="background:${face(p)}"></div><div class="xw">${xsec(p)}<span>${p.w} × ${p.t} мм · так профиль выглядит на схеме</span></div>`; }
+const armDel = on => { armed = on; $('#f-del').textContent = on ? 'Нажмите ещё раз, чтобы удалить' : 'Удалить'; };
+function openForm(p){
+  $('#pastebox').hidden = true; $('#pform').hidden = false;
+  editing = p && !p.demo ? p.id : null;
+  const v = p || {art:'', name:'', type:'molding', w:40, t:18, len:2000, price:0, relief:'classic'};
+  for (const k of ['art', 'name', 'type', 'w', 't', 'len', 'price', 'relief']) $('#f-' + k).value = v[k] ?? '';
+  if (!v.price) $('#f-price').value = '';
+  $('#f-title').textContent = editing ? 'Изменить профиль' : p?.demo ? 'Новый профиль на основе демо' : 'Новый профиль';
+  $('#f-del').hidden = !editing; armDel(false); prevForm();
+  $('#pform').scrollIntoView({block:'nearest'}); $('#f-art').focus();
+}
+
+function parsePaste(txt){
+  const out = [];
+  for (const line of String(txt).split(/\r?\n/)){
+    if (!line.trim()) continue;
+    const c = line.split(line.includes('\t') ? '\t' : ';').map(s => s.trim()), w = num(c[3]);
+    if (!(w > 0)) continue;
+    out.push({art:c[0] || '', name:c[1] || '', type:/плинт/i.test(c[2] || '') ? 'baseboard' : /карниз/i.test(c[2] || '') ? 'cornice' : 'molding',
+      w, t:num(c[4]) || Math.round(w * .45), len:num(c[5]) || 2000, price:num(c[6]), relief:'classic'});
+  }
+  return out;
+}
+
+async function connect(){ dbMode = 'local'; buildCat(); onCat(); }
+async function dlInit(){ $('#png').hidden = false; }
+
+function view(v){
+  const c = v === 'catalog';
+  $('#v-plan').hidden = c; $('#v-cat').hidden = !c;
+  $('#t-plan').setAttribute('aria-selected', !c); $('#t-cat').setAttribute('aria-selected', c);
+  $('#undo').hidden = c;
+  if (c) renderCat(); else update();
+}
+const route = () => view(location.hash === '#catalog' ? 'catalog' : 'plan');
+
+/* ---------- wiring ---------- */
+$('#tiers').innerHTML = tierHTML('up', 'Рамки — верхний ярус') + tierHTML('lo', 'Рамки — нижний ярус');
+$('#wallSw').insertAdjacentHTML('afterbegin', WALLS.map(([c, n]) => `<button type="button" data-c="${c}" style="background:${c}" aria-label="${n}" title="${n}"></button>`).join(''));
+$('#presets').innerHTML = PRESETS.map(p => `<button type="button" data-p="${p.id}">${p.name}</button>`).join('');
+
+const panel = $('#panel');
+panel.addEventListener('input', e => {
+  const el = e.target, k = el.dataset.k; if (!k) return;
+  let v;
+  if (el.type === 'checkbox') v = el.checked;
+  else if (el.type === 'number'){ if (el.value === '') return; v = num(el.value); }
+  else v = el.value;
+  setPath(S, k, v);
+  if (k === 'mcustom') S.mcol = 'custom';
+  update();
+});
+panel.addEventListener('change', e => { if (e.target.dataset.k) commit(); });
+panel.addEventListener('click', e => {
+  const st = e.target.closest('[data-step]');
+  if (st){ const k = st.dataset.step; setPath(S, k, clamp(num(getPath(S, k)) + num(st.dataset.d), 0, 8)); syncInputs(); update(); commit(); return; }
+  const sw = e.target.closest('#wallSw button');
+  if (sw){ S.wall = sw.dataset.c; syncInputs(); update(); commit(); return; }
+  const ad = e.target.closest('[data-add]');
+  if (ad && S.ops.length < 12){
+    const t = ad.dataset.add, W = clamp(num(S.W), 300, 30000), r10 = v => Math.max(0, Math.round(v / 10) * 10);
+    S.ops.push(t === 'door' ? {id:uid(), type:t, x:r10(W * .12), w:900, h:2100, y:0}
+      : t === 'window' ? {id:uid(), type:t, x:r10((W - 1200) / 2), w:1200, h:1400, y:900}
+      : {id:uid(), type:t, x:300, w:SOCK, h:SOCK, y:300});
+    syncInputs(); update(); commit(); return;
+  }
+  const dl_ = e.target.closest('[data-del]');
+  if (dl_){ S.ops.splice(+dl_.dataset.del, 1); syncInputs(); update(); commit(); return; }
+  const sg = e.target.closest('[data-seg] button');
+  if (sg){ setPath(S, sg.parentElement.dataset.seg, num(sg.dataset.v)); syncInputs(); update(); commit(); return; }
+  const mc = e.target.closest('#mcol button');
+  if (mc){ S.mcol = mc.dataset.v; update(); commit(); }
+});
+$('#presets').addEventListener('click', e => {
+  const b = e.target.closest('[data-p]'); if (!b) return;
+  const p = PRESETS.find(x => x.id === b.dataset.p);
+  if (p.id === 'auto') autoFit(); else merge(S, p.set);
+  syncInputs(); update(); commit(); toast(`Шаблон «${p.name}»`);
+});
+$('#order').addEventListener('click', e => { if (e.target.closest('#toSpec')) $('.spec').scrollIntoView({behavior:matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth'}); });
+const fbar = $('#fbar');
+fbar.addEventListener('click', e => {
+  const b = e.target.closest('#fbNest button'); if (!b) return;
+  barSet('nest', num(b.dataset.v)); syncInputs(); update(); commit();
+});
+fbar.addEventListener('input', e => {
+  const el = e.target, f = el.dataset.fb; if (!f) return;
+  if (el.type === 'number'){ if (el.value === '') return; barSet(f, Math.max(0, num(el.value))); } else barSet(f, el.value);
+  syncInputs(); update();
+});
+fbar.addEventListener('change', e => { if (e.target.dataset.fb) commit(); });
+$('#undo').addEventListener('click', undo);
+addEventListener('keydown', e => {
+  if ((e.ctrlKey || e.metaKey) && !e.shiftKey && e.code === 'KeyZ' && !/INPUT|TEXTAREA|SELECT/.test(document.activeElement?.tagName || '') && !$('#v-plan').hidden){ e.preventDefault(); undo(); }
+});
+$('#copy').addEventListener('click', () => copy('Раскладка молдингов\n' + summary()));
+$('#png').addEventListener('click', async () => {
+  let b; try { b = await makePNG(); } catch { toast('Не получилось сделать картинку'); return; }
+  const name = `raskladka-${M.W}x${M.H}.png`;
+  if (matchMedia('(pointer: coarse)').matches) try {
+    const f = new File([b], name, {type:'image/png'});
+    if (navigator.canShare?.({files:[f]})){ await navigator.share({files:[f], title:'Раскладка молдингов'}); return; }
+  } catch (e) { if (e?.name === 'AbortError') return; }
+  const u = await new Promise(r => { const fr = new FileReader(); fr.onload = () => r(fr.result); fr.readAsDataURL(b); });
+  $('#imgView').src = u; $('#imgDl').href = u; $('#imgDl').download = name; $('#imgBox').hidden = false; $('#imgClose').focus();
+});
+$('#imgClose').addEventListener('click', () => { $('#imgBox').hidden = true; $('#imgView').removeAttribute('src'); $('#imgDl').removeAttribute('href'); });
+let rArm = false;
+$('#resetCat').addEventListener('click', () => {
+  if (!rArm){ rArm = true; $('#resetCat').textContent = 'Нажмите ещё раз — ваши правки каталога удалятся'; return; }
+  rArm = false; $('#resetCat').textContent = 'Вернуть общий каталог';
+  LOC = {put:{}, del:[]}; saveLoc(); buildCat(); onCat(); toast('Каталог снова как в приложении');
+});
+$('#cpyClose').addEventListener('click', () => { $('#cpy').hidden = true; });
+
+const go = v => { if (($('#v-cat').hidden ? 'plan' : 'catalog') !== v) view(v); try { history.replaceState(null, '', '#' + v); } catch {} };
+$('#t-plan').addEventListener('click', () => go('plan'));
+$('#t-cat').addEventListener('click', () => go('catalog'));
+addEventListener('hashchange', route);
+
+$('#q').addEventListener('input', renderCat);
+$('#addBtn').addEventListener('click', () => openForm(null));
+$('#pasteBtn').addEventListener('click', () => { $('#pform').hidden = true; $('#pastebox').hidden = false; $('#pasteTa').focus(); });
+$('#pasteCancel').addEventListener('click', () => { $('#pastebox').hidden = true; });
+$('#copyCat').addEventListener('click', () => copy(['Артикул\tНазвание\tТип\tШирина, мм\tВылет, мм\tДлина планки, мм\tЦена, ₽',
+  ...catList().map(p => [p.art, p.name, TYPES[p.type].toLowerCase(), p.w, p.t, p.len, p.price].join('\t'))].join('\n')));
+$('#plist').addEventListener('click', e => {
+  const b = e.target.closest('[data-edit]'); if (!b) return;
+  const p = catList().find(x => x.id === b.dataset.edit); if (p) openForm(p);
+});
+$('#pform').addEventListener('input', prevForm);
+$('#pform').addEventListener('submit', async e => {
+  e.preventDefault();
+  if (!(num($('#f-w').value) > 0)){ toast('Укажите ширину профиля'); return; }
+  const p = formVal(); if (!editing) p.id = uid();
+  $('#f-save').disabled = true;
+  try { await store.put(p); $('#pform').hidden = true; toast('Профиль сохранён'); }
+  catch (err) { toast(errMsg(err)); }
+  finally { $('#f-save').disabled = false; }
+});
+$('#f-cancel').addEventListener('click', () => { $('#pform').hidden = true; });
+$('#f-del').addEventListener('click', async () => {
+  if (!armed){ armDel(true); return; }
+  try { await store.del(editing); $('#pform').hidden = true; toast('Профиль удалён'); }
+  catch (err) { toast(errMsg(err)); armDel(false); }
+});
+$('#pasteTa').addEventListener('input', () => {
+  pasteRows = parsePaste($('#pasteTa').value);
+  $('#pasteInfo').textContent = pasteRows.length ? `Найдено ${pasteRows.length} ${plural(pasteRows.length, 'профиль', 'профиля', 'профилей')}: ${pasteRows.slice(0, 3).map(r => r.art || r.name).join(', ')}${pasteRows.length > 3 ? '…' : ''}` : 'Пока не вижу строк с шириной профиля в четвёртом столбце.';
+  $('#pasteGo').disabled = !pasteRows.length;
+});
+$('#pasteGo').addEventListener('click', async () => {
+  const rows = pasteRows; let ok = 0; $('#pasteGo').disabled = true;
+  try {
+    for (const r of rows){ await store.put(norm(uid(), r)); ok++; $('#pasteInfo').textContent = `Добавлено ${ok} из ${rows.length}…`; }
+    toast(`Добавлено ${ok} ${plural(ok, 'профиль', 'профиля', 'профилей')}`);
+    $('#pastebox').hidden = true; $('#pasteTa').value = ''; $('#pasteInfo').textContent = ''; pasteRows = [];
+  } catch (e) { $('#pasteInfo').textContent = `Добавлено ${ok} из ${rows.length}. ${errMsg(e)}`; $('#pasteGo').disabled = false; }
+});
+
+const drawObserver = new ResizeObserver(() => { const cw = $('#draw').clientWidth; if (cw && Math.abs(cw - lastCw) > 30){ lastCw = cw; update(); } });
+drawObserver.observe($('#draw'));
+
+const start = d => {
+  if (d && typeof d === 'object' && d.W) S = merge(fresh(), d);
+  hist.length = 0; hist.push(JSON.stringify(S));
+  syncInputs(); route(); connect(); dlInit();
+};
+start(null);
+function tgInit(){
+  const tg = window.Telegram?.WebApp; if (!tg || !tg.platform || tg.platform === 'unknown' || tgInit.done) return;
+  tgInit.done = true;
+  const th = () => { const d = tg.colorScheme === 'dark', c = d ? '#121416' : '#ffffff';
+    document.documentElement.dataset.theme = d ? 'dark' : 'light';
+    try { tg.setHeaderColor(c); tg.setBackgroundColor(c); } catch {} };
+  th(); tg.onEvent?.('themeChanged', th);
+  try { tg.ready(); tg.expand(); tg.disableVerticalSwipes?.(); } catch {}
+}
+tgInit(); addEventListener('load', tgInit);
+}
+</script>
+</body>
+</html>
