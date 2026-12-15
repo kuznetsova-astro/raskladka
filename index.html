@@ -93,6 +93,16 @@ textarea{min-height:120px;font-family:inherit}
 .sw{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
 .sw button{width:40px;height:40px;border-radius:50%;border:3px solid var(--bg);box-shadow:0 0 0 1px var(--field)}
 .sw button[aria-pressed=true]{box-shadow:0 0 0 2px var(--acc)}
+.palsel{display:flex;gap:10px;align-items:center;min-height:44px}
+.palsel i{width:40px;height:40px;border-radius:10px;border:1px solid rgb(0 0 0/.14);flex:none}
+.palsel b{display:block;font-size:15px}
+.palsel small{display:block;color:var(--mute);font-size:13px}
+.pal{position:relative;max-height:300px;overflow:auto;overscroll-behavior:contain;border:1px solid var(--field);border-radius:12px;padding:0 10px 10px}
+.pal h4{position:sticky;top:0;z-index:1;margin:0 -10px;padding:9px 10px 7px;background:var(--bg);font-size:13px;font-weight:700;color:var(--mute)}
+.palg{display:grid;grid-template-columns:repeat(auto-fill,minmax(36px,1fr));gap:6px}
+.palg button{aspect-ratio:1;min-height:36px;padding:0;border-radius:8px;border:1px solid rgb(0 0 0/.14);font-size:11px;font-weight:700;font-variant-numeric:tabular-nums}
+.palg button[aria-pressed=true]{outline:3px solid var(--acc);outline-offset:2px}
+.palown{display:flex;align-items:center;gap:10px}
 input[type=color]{width:48px;height:42px;border:1px solid var(--field);border-radius:10px;padding:3px;background:var(--bg)}
 .seg{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
 .seg button{min-height:42px;padding:0 12px;border-radius:10px;border:1px solid var(--field);background:var(--bg);font-weight:700;font-size:14px}
@@ -206,8 +216,10 @@ a.btn{display:inline-flex;align-items:center;text-decoration:none;color:inherit}
         <label>Ширина<span class="in"><input id="i-W" data-k="W" type="number" inputmode="numeric" min="300" max="30000" step="10"><em>мм</em></span></label>
         <label>Высота<span class="in"><input id="i-H" data-k="H" type="number" inputmode="numeric" min="300" max="10000" step="10"><em>мм</em></span></label>
       </div>
-      <div class="lab">Цвет стены</div>
-      <div class="sw" id="wallSw"><input type="color" id="i-wall" data-k="wall" aria-label="Свой цвет стены"></div>
+      <div class="lab">Цвет стены — краски Aeterna</div>
+      <div class="palsel" id="palSel" aria-live="polite"></div>
+      <div class="pal" id="wallSw" role="group" aria-label="Оттенки Aeterna по номерам"></div>
+      <label class="palown">Свой цвет<input type="color" id="i-wall" data-k="wall"></label>
       <div class="lab">Цвет молдинга</div>
       <div class="seg" id="mcol">
         <button type="button" data-v="white">Белый</button>
@@ -563,7 +575,7 @@ const corOpts = p => {
       return `<option value="mol:${esc(q.id)}">${esc(q.art)} · ${q.w} мм · ${n} ${plural(n, 'угловой', 'угловых', 'угловых')}</option>`; }).join('')}</optgroup>` : '');
 };
 
-const DEF = {W:3500, H:2700, wall:'#3f5a73', mcol:'white', mcustom:'#d8c7a3',
+const DEF = {W:3500, H:2700, wall:'#4d6469', mcol:'white', mcustom:'#d8c7a3',
   corn:{on:true, pid:'', hgt:120}, base:{on:true, pid:'', hgt:100}, rail:{on:true, pid:'', h:900},
   side:150, gap:150,
   up:{n:3, rhythm:'center', custom:'1:2:1', pid:'', mt:150, mb:150, nest:1, ipid:'', ioff:60, ipid2:'', ioff2:40, cor:'', icor:'', icor2:''},
@@ -579,7 +591,151 @@ const cleanOps = a => Array.isArray(a) ? a.filter(o => o && typeof o === 'object
 const fresh = () => JSON.parse(JSON.stringify(DEF));
 const merge = (a, b) => { if (!b || typeof b !== 'object') return a; for (const k of Object.keys(a)){ if (!has(b, k)) continue; if (Array.isArray(a[k])) a[k] = cleanOps(b[k]); else if (a[k] && typeof a[k] === 'object') merge(a[k], b[k]); else if (typeof b[k] === typeof a[k]) a[k] = b[k]; } return a; };
 
-const WALLS = [['#f1ede6','Молочный'],['#d8cfc2','Греж'],['#c9b28f','Песок'],['#9aa597','Шалфей'],['#3f5a73','Глубокий синий'],['#b4694a','Терракота'],['#2f3133','Графит']];
+// Aeterna wall paints from evroplast116.ru («Для стен и потолков»), in the site's collections and by number.
+// Colour of each shade: the dominant colour of its card on the site. Row: number, name, colour, collection, product page.
+const AETG = ['Архитектурная палитра', 'Капсульная палитра «Полутона»', 'Палитра «Музей русского импрессионизма»', 'Палитра Абхазии'];
+const AET = [
+["1","Сигнальный белый","#e9ebdd",0,"1-signalnyy-belyy-ideal-matt"],
+["2","Grace","#dadccf",0,"2-grace-ideal-matt"],
+["3","Китайская тушь","#585a54",0,"3-kitayskaya-tush-ideal-matt"],
+["4","Космос","#51534d",0,"4-kosmos-ideal-matt"],
+["5","Dark Sky","#566670",0,"5-dark-sky-ideal-matt"],
+["6","Жандармский","#2e5a59",0,"6-zhandarmskiy-ideal-matt"],
+["7","Небо One Sky","#c5ddf3",0,"7-nebo-one-sky-ideal-matt"],
+["8","Lavender Shadow","#acafc5",0,"8-lavender-shadow-ideal-matt"],
+["10","Чайная роза","#ebdbcc",0,"10-chaynaya-roza-ideal-matt"],
+["11","Der Blaue Suppe","#65737b",0,"11-der-blaue-suppe-ideal-matt"],
+["12","Russian Green","#787660",0,"12-russian-green-ideal-matt"],
+["15","Terra","#a2473b",0,"15-terra-ideal-matt"],
+["16","Жженая земля","#ac584d",0,"16-zhzhenaya-zemlya-ideal-matt"],
+["17","Армянский красный туф","#b55e42",0,"17-armyanskiy-krasnyy-tuf-ideal-matt"],
+["18","Радостный оранжевый","#f2633b",0,"18-radostnyy-oranzhevyy-ideal-matt-2"],
+["19","Lemon Submarine","#f3e50e",0,"19-lemon-submarine-ideal-matt"],
+["20","Mukosey Pink","#f27794",0,"20-mukosey-pink-ideal-matt-2"],
+["21","Миусская ворона","#5c605c",0,"21-miusskaya-vorona-ideal-matt"],
+["22","Голубика северная","#8a96a2",0,"22-golubika-severnaya-ideal-matt"],
+["23","Cordoba Sunset","#f8a56f",0,"23-cordoba-sunset-ideal-matt"],
+["24","Смола памяти","#e1a247",0,"24-smola-pamyati-ideal-matt"],
+["25","Некрасный","#f15d56",0,"25-nekrasnyy-ideal-matt"],
+["26","Розовый","#f597af",0,"26-rozovyy-ideal-matt"],
+["27","Green Oval Table","#bdd867",0,"27-green-oval-table-ideal-matt"],
+["28","Alive Green","#c9da2c",0,"28-alive-green-ideal-matt"],
+["29","Рассвет на Москве-реке","#fcd9c7",0,"29-rassvet-na-moskve-reke-ideal-matt"],
+["30","Нюдовый","#f4dec2",0,"30-nyudovyy-ideal-matt"],
+["31","Муравленый изразец","#4c8460",0,"31-muravlenyy-izrazec-ideal-matt"],
+["32","Зеленый","#8dcea2",0,"32-zelenyy-ideal-matt"],
+["33","Bottomless Black","#4a4b45",0,"33-bottomless-black-ideal-matt"],
+["34","Dark Sea","#4d6469",0,"34-dark-sea-ideal-matt"],
+["35","Сияющие сумерки","#487bb1",0,"35-siyayuschie-sumerki-ideal-matt"],
+["36","Magenta ABGD","#ef6690",0,"36-magenta-abgd-ideal-matt"],
+["38","Панелька","#d3d2b3",0,"38-panelka-ideal-matt"],
+["39","Золотой луч","#ead297",0,"39-zolotoy-luch-ideal-matt"],
+["40","Ликопердоновый","#c3aa69",0,"40-likoperdonovyy-ideal-matt"],
+["41","Бронзовая патина","#cadbcc",0,"41-bronzovaya-patina-ideal-matt"],
+["42","Изморозь","#d8dfca",0,"42-izmoroz-ideal-matt"],
+["43","Стеклянный","#c2d8c6",0,"43-steklyannyy-ideal-matt"],
+["44","Бирюза","#abd0b4",0,"44-biryuza-ideal-matt"],
+["45","Жерделевый","#f1eec1",0,"45-zherdelevyy-ideal-matt"],
+["46","Сиреневый туман","#ead7d2",0,"46-sirenevyy-tuman-ideal-matt"],
+["47","Утренняя дымка","#e1eef1",0,"47-utrennyaya-dymka-ideal-matt"],
+["48","Снежная туча","#d6e0ea",0,"48-snezhnaya-tucha-ideal-matt"],
+["49","Слеза архитектора","#e4e4e2",1,"49-sleza-arhitektora-ideal-matt"],
+["50","Слеза архитектора светлая","#d4d6d5",1,"50-sleza-arhitektora-svetlaya-ideal-matt"],
+["51","Слеза архитектора средняя","#c1c5c6",1,"51-sleza-arhitektora-srednyaya-ideal-matt"],
+["52","Слеза архитектора темная","#a9adae",1,"52-sleza-arhitektora-temnaya-ideal-matt"],
+["53","Grace светлый","#e2e3de",1,"53-grace-svetlyy-ideal-matt"],
+["54","Grace средний","#dadbd6",1,"54-grace-sredniy-ideal-matt"],
+["55","Grace темный","#c5c6c1",1,"55-grace-temnyy-ideal-matt"],
+["56","Первый снег","#d9d9cf",1,"56-pervyy-sneg-ideal-matt"],
+["57","Первый снег светлый","#cdcdc1",1,"57-pervyy-sneg-svetlyy-ideal-matt"],
+["58","Первый снег средний","#bec1b6",1,"58-pervyy-sneg-sredniy-ideal-matt"],
+["59","Первый снег темный","#a8aea4",1,"59-pervyy-sneg-temnyy-ideal-matt"],
+["60","Бетулиновый белый","#eae7de",1,"60-betulinovyy-belyy-ideal-matt"],
+["61","Бетулиновый белый светлый","#dcd5cb",1,"61-betulinovyy-belyy-svetlyy-ideal-matt"],
+["62","Бетулиновый белый средний","#cec7bd",1,"62-betulinovyy-belyy-sredniy-ideal-matt"],
+["63","Бетулиновый белый темный","#bbb3a6",1,"63-betulinovyy-belyy-temnyy-ideal-matt"],
+["64","Морось","#d9dcd3",1,"64-moros-ideal-matt"],
+["65","Морось светлая","#e8e8de",1,"65-moros-svetlaya-ideal-matt"],
+["66","Морось средняя","#cccfc4",1,"66-moros-srednyaya-ideal-matt"],
+["67","Морось темная","#abb0a9",1,"67-moros-temnaya-ideal-matt"],
+["68","Утиный пух","#e0ddd8",1,"68-utinyy-puh-ideal-matt"],
+["69","Утиный пух светлый","#d7d2cc",1,"69-utinyy-puh-svetlyy-ideal-matt"],
+["70","Утиный пух средний","#c4bdb5",1,"70-utinyy-puh-sredniy-ideal-matt"],
+["71","Утиный пух темный","#b2aba5",1,"71-utinyy-puh-temnyy-ideal-matt"],
+["72","Ветер в ивах","#c0c7b5",1,"72-veter-v-ivah-ideal-matt"],
+["73","Ветер в ивах светлый","#e0e3d8",1,"73-veter-v-ivah-svetlyy-ideal-matt"],
+["74","Ветер в ивах средний","#d4dacc",1,"74-veter-v-ivah-sredniy-ideal-matt"],
+["75","Ветер в ивах темный","#c7cfc0",1,"75-veter-v-ivah-temnyy-ideal-matt"],
+["76","Рдестовый","#cbab9c",1,"76-rdestovyy-ideal-matt"],
+["77","Рдестовый светлый","#e7daca",1,"77-rdestovyy-svetlyy-ideal-matt"],
+["78","Рдестовый средний","#e8d1bf",1,"78-rdestovyy-sredniy-ideal-matt"],
+["79","Рдестовый темный","#dac1af",1,"79-rdestovyy-temnyy-ideal-matt"],
+["80","Балтийский лед","#a5b1b5",1,"80-pasmurnoe-nebo-ideal-matt"],
+["81","Балтийский лед светлый","#d7dddd",1,"81-baltiyskiy-led-svetlyy-ideal-matt"],
+["82","Балтийский лед средний","#c8d0d2",1,"82-baltiyskiy-led-sredniy-ideal-matt"],
+["83","Балтийский лед темный","#b7c1c4",1,"83-baltiyskiy-led-temnyy-ideal-matt"],
+["84","Кварцевый песок светлый","#e6dfd1",1,"84-kvarcevyy-pesok-svetlyy-ideal-matt"],
+["85","Кварцевый песок средний","#dbd2c2",1,"85-kvarcevyy-pesok-sredniy-ideal-matt"],
+["86","Кварцевый песок темный","#c1b39d",1,"86-kvarcevyy-pesok-temnyy-ideal-matt"],
+["87","Кварцевый песок","#d4c8b6",1,"87-kvarcevyy-pesok-ideal-matt"],
+["88","Пещера","#4e4542",1,"88-peschera-ideal-matt"],
+["89","Безмятежность светлая","#ede6d6",1,"89-bezmyatezhnost-svetlaya-ideal-matt"],
+["90","Безмятежность","#ece2ce",1,"90-bezmyatezhnost-ideal-matt"],
+["91","Безмятежность средняя","#e4dac4",1,"91-bezmyatezhnost-srednyaya-ideal-matt"],
+["92","Безмятежность темная","#ddcfb5",1,"92-bezmyatezhnost-temnaya-ideal-matt"],
+["93","Печной дым светлый","#dee2e2",1,"93-pechnoy-dym-svetlyy-ideal-matt"],
+["94","Печной дым","#d6dadb",1,"94-pechnoy-dym-ideal-matt"],
+["95","Печной дым средний","#bbc1c4",1,"95-pechnoy-dym-sredniy-ideal-matt"],
+["96","Печной дым темный","#adb3b7",1,"96-pechnoy-dym-temnyy-ideal-matt"],
+["97","Белый камень","#e8e0da",1,"97-belyy-kamen-ideal-matt"],
+["98","Белый камень светлый","#dcd2cb",1,"98-belyy-kamen-svetlyy-ideal-matt"],
+["99","Белый камень средний","#d1c4bd",1,"99-belyy-kamen-sredniy-ideal-matt"],
+["100","Белый камень темный","#c2b4ae",1,"100-belyy-kamen-temnyy-ideal-matt"],
+["101","Ромовая вишня","#664f50",1,"101-romovaya-vishnya-ideal-matt"],
+["102","Ясеневый светлый","#e7d9c9",1,"102-yasenevyy-svetlyy-ideal-matt"],
+["103","Ясеневый","#e2d0bd",1,"103-yasenevyy-ideal-matt"],
+["104","Ясеневый средний","#dec8b4",1,"104-yasenevyy-sredniy-ideal-matt"],
+["105","Ясеневый темный","#d4bdaa",1,"105-yasenevyy-temnyy-ideal-matt"],
+["106","Чернозем","#56514c",1,"106-chernozem-ideal-matt"],
+["S2","Пленэр","#9ba9ac",2,"s2-plener-ideal-matt"],
+["S6","Весна в Люксембургском саду","#b7b29d",2,"s6-vesna-v-lyuksemburgskom-sadu-ideal-matt"],
+["S7","Ванда","#95a1a9",2,"s7-vanda-ideal-matt"],
+["S10","Рисовая бумага","#d3d0c9",2,"s10-risovaya-bumaga-ideal-matt"],
+["S13","Черный импрессионизм","#7b8088",2,"s13-chernyy-impressionizm-ideal-matt"],
+["S14","На террасе","#aab1a4",2,"s14-na-terrase-ideal-matt"],
+["","Абхазская корова","#7c523c",3,"abhazskaya-korova"],
+["","Ажурные тени","#3a3c33",3,"azhurnye-teni"],
+["","Белая глициния","#b4a8aa",3,"belaya-gliciniya"],
+["","Бугенвиллия","#b73351",3,"bugenvilliya"],
+["","Буйвол","#5e533f",3,"buyvol"],
+["","Вечер на пляже","#e3d9d8",3,"vecher-na-plyazhe"],
+["","Дача у озера","#456733",3,"dacha-u-ozera"],
+["","Жженая листва","#d99d73",3,"zhzhenaya-listva"],
+["","Зимородок","#55949c",3,"zimorodok"],
+["","Золотой час","#d99c44",3,"zolotoy-chas"],
+["","Кавказский тетерев","#414d59",3,"kavkazskiy-teterev"],
+["","Колоннада в Гагре","#c6c09e",3,"kolonnada-v-gagre"],
+["","Линия горизонта","#fdb094",3,"liniya-gorizonta"],
+["","Мимоза","#f1e77b",3,"mimoza"],
+["","Минерал барит","#c2c9b0",3,"mineral-barit"],
+["","Ночь у маяка","#123b45",3,"noch-u-mayaka"],
+["","Озарение в Афоне","#e0bb9f",3,"ozarenie-v-afone"],
+["","Оливковое дерево","#708073",3,"olivkovoe-derevo"],
+["","Пассифлора","#81666f",3,"passiflora"],
+["","Пепельное небо","#cad0d0",3,"pepelnoe-nebo"],
+["","Прибрежный камень","#3a5c7e",3,"pribrezhnyy-kamen"],
+["","Сухумская лазурь","#4a95bd",3,"suhumskaya-lazur"],
+["","Сухумский маяк","#994c3d",3,"suhumskiy-mayak"],
+["","Туман в Новом Афоне","#bdc1c5",3,"tuman-v-novom-afone"],
+["","Хурма","#db7b50",3,"hurma"],
+["","Цветок фейхоа","#8d222d",3,"cvetok-feyhoa"],
+["","Чаепитие у Даля","#f3cf01",3,"chaepitie-u-dalya"],
+["","Юпшарский каньон","#006256",3,"yupsharskiy-kanon"]];
+const AETBY = new Map(AET.map(a => [a[2], a]));
+const AETURL = 'https://evroplast116.ru/product/';
+// The plain swatches the app had before the palette: saved walls in those colours move to the nearest shade.
+const OLDWALL = {'#f1ede6':'#e9ebdd', '#d8cfc2':'#dbd2c2', '#c9b28f':'#cbab9c', '#9aa597':'#95a1a9', '#3f5a73':'#3a5c7e', '#b4694a':'#b55e42', '#2f3133':'#3a3c33'};
+const fixWall = st => { const w = String(st.wall).toLowerCase(); if (has(OLDWALL, w)) st.wall = OLDWALL[w]; return st; };
 const PRESETS = [
   {id:'auto', name:'Подобрать под стену'},
   {id:'one', name:'Одна рамка', set:{rail:{on:false}, up:{n:1, rhythm:'eq'}}},
@@ -592,7 +748,7 @@ const PRESETS = [
 ];
 
 let S = fresh();
-try { const saved = JSON.parse(localStorage.getItem(KEY) || 'null'); merge(S, saved); for (const k of ['up', 'lo']) if (saved?.[k]?.inner === true && !has(saved[k], 'nest')) S[k].nest = 2; } catch {}
+try { const saved = JSON.parse(localStorage.getItem(KEY) || 'null'); merge(S, saved); for (const k of ['up', 'lo']) if (saved?.[k]?.inner === true && !has(saved[k], 'nest')) S[k].nest = 2; fixWall(S); } catch {}
 const hist = [];
 let M = null, lastCw = 0, db = null, cat = null, dbMode = 'loading', dl = null, editing = null, armed = false, pasteRows = [], tt;
 
@@ -1425,8 +1581,23 @@ function syncVis(){
   $('#glueHint').textContent = `${(GL.mount[S.glue.mount] || GL.mount[1]).hint} ${(GL.joint[S.glue.joint] || GL.joint[1]).hint}`;
   for (const b of $$('[data-add]')) b.disabled = S.ops.length >= 12;
   for (const b of $$('#mcol button')) b.setAttribute('aria-pressed', b.dataset.v === S.mcol);
-  for (const b of $$('#wallSw button')) b.setAttribute('aria-pressed', b.dataset.c.toLowerCase() === String(S.wall).toLowerCase());
+  for (const b of $$('#wallSw button')) b.setAttribute('aria-pressed', b.dataset.c === String(S.wall).toLowerCase());
+  syncPaint();
   $('#undo').disabled = hist.length < 2;
+}
+
+// Name of the chosen shade; when the shade changes (undo, loaded layout) and is out of sight, the list scrolls to it.
+let palShown = '';
+function syncPaint(){
+  const a = AETBY.get(String(S.wall).toLowerCase());
+  $('#palSel').innerHTML = `<i style="background:${esc(S.wall)}"></i><span>` + (a
+    ? `<b>${a[0] ? esc(a[0]) + '. ' : ''}${esc(a[1])}</b><small>${esc(AETG[a[3]])} · <a href="${AETURL + encodeURI(a[4])}" target="_blank" rel="noopener">на сайте</a></small>`
+    : '<b>Свой цвет</b><small>не из палитры Aeterna</small>') + '</span>';
+  const box = $('#wallSw'), b = box.querySelector('button[aria-pressed=true]');
+  if (!b || !box.clientHeight || palShown === b.dataset.c) return;
+  palShown = b.dataset.c;
+  const top = b.offsetTop - 40, bot = b.offsetTop + b.offsetHeight + 8;
+  if (top < box.scrollTop || bot > box.scrollTop + box.clientHeight) box.scrollTop = Math.max(0, b.offsetTop - box.clientHeight / 2);
 }
 
 /* frame bar above the wall: shows the main tier, edits every tier at once */
@@ -1575,7 +1746,9 @@ const route = () => view(location.hash === '#catalog' ? 'catalog' : 'plan');
 
 /* ---------- wiring ---------- */
 $('#tiers').innerHTML = tierHTML('up', 'Рамки — верхний ярус') + tierHTML('lo', 'Рамки — нижний ярус');
-$('#wallSw').insertAdjacentHTML('afterbegin', WALLS.map(([c, n]) => `<button type="button" data-c="${c}" style="background:${c}" aria-label="${n}" title="${n}"></button>`).join(''));
+$('#wallSw').innerHTML = AETG.map((g, gi) => { const a = AET.filter(x => x[3] === gi);
+  return `<h4>${g} · ${a.length}</h4><div class="palg">` + a.map(([n, name, c]) => { const t = (n ? n + '. ' : '') + name;
+    return `<button type="button" data-c="${c}" style="background:${c};color:${lum(c) > .4 ? 'rgb(20 22 25/.72)' : 'rgb(255 255 255/.88)'}" aria-label="${t}" title="${t}">${n}</button>`; }).join('') + '</div>'; }).join('');
 $('#presets').innerHTML = PRESETS.map(p => `<button type="button" data-p="${p.id}">${p.name}</button>`).join('');
 
 const panel = $('#panel');
@@ -1705,7 +1878,7 @@ const drawObserver = new ResizeObserver(() => { const cw = $('#draw').clientWidt
 drawObserver.observe($('#draw'));
 
 const start = d => {
-  if (d && typeof d === 'object' && d.W) S = merge(fresh(), d);
+  if (d && typeof d === 'object' && d.W) S = fixWall(merge(fresh(), d));
   hist.length = 0; hist.push(JSON.stringify(S));
   syncInputs(); route(); connect(); dlInit();
 };
