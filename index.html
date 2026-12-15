@@ -294,7 +294,7 @@ a.btn{display:inline-flex;align-items:center;text-decoration:none;color:inherit}
           <label>Картридж 290 мл к стене — на<span class="in"><input id="i-glue-mrate" data-k="glue.mrate" type="number" inputmode="decimal" min="1" max="500" step="1"><em>м</em></span></label>
           <label>Туба стыковочного 60 мл — на<span class="in"><input id="i-glue-jrate" data-k="glue.jrate" type="number" inputmode="decimal" min="1" max="500" step="1"><em>м</em></span></label>
         </div>
-        <p class="mute small" style="margin:0">Нормы для молдинга шириной до 5 см — из таблицы «Ожидаемый расход клея» в инструкции по монтажу молдинга Европласт: картридж монтажного или универсального — на 30–36 м (берём 30), туба стыковочного 60 мл — на 52 м. Чем шире профиль, тем больше клея: до 10 см — вдвое, до 15 см — втрое. Стыковочный считается по числу стыков: углы рамок и сращивания планок.</p>
+        <p class="mute small" style="margin:0">Считаем по погонным метрам молдинга, угловой элемент — как длина двух его концов. На сайте Европласта расхода нет; магазины пишут: картридж универсального или монтажного 290 мл — на 7–10 м, туба стыковочного 60 мл — на 20–40 м. Картридж стыковочного 290 мл — как почти пять туб. Нормы можно поменять под свой опыт.</p>
       </div>
     </section>
 
@@ -586,7 +586,7 @@ const DEF = {W:3500, H:2700, wall:'#4d6469', mcol:'white', mcustom:'#d8c7a3',
   up:{n:3, rhythm:'center', custom:'1:2:1', pid:'', mt:150, mb:150, nest:1, ipid:'', ioff:60, ipid2:'', ioff2:40, cor:'', icor:'', icor2:''},
   lo:{n:3, rhythm:'center', custom:'1:2:1', pid:'', mt:150, mb:150, nest:1, ipid:'', ioff:50, ipid2:'', ioff2:30, cor:'', icor:'', icor2:''},
   ops:[], casing:{on:false, pid:''}, fill:true,
-  glue:{on:true, mount:1, joint:1, pack:0, mrate:30, jrate:52},
+  glue:{on:true, mount:1, joint:1, pack:0, mrate:8, jrate:30},
   kerf:3, dims:true};
 const KEY = 'molding-layout:v1';
 const OPN = {door:'Дверь', window:'Окно', socket:'Розетка'};
@@ -740,7 +740,9 @@ const AETBY = new Map(AET.map(a => [a[2], a]));
 const AETURL = 'https://evroplast116.ru/product/';
 // The plain swatches the app had before the palette: saved walls in those colours move to the nearest shade.
 const OLDWALL = {'#f1ede6':'#e9ebdd', '#d8cfc2':'#dbd2c2', '#c9b28f':'#cbab9c', '#9aa597':'#95a1a9', '#3f5a73':'#3a5c7e', '#b4694a':'#b55e42', '#2f3133':'#3a3c33'};
-const fixWall = st => { const w = String(st.wall).toLowerCase(); if (has(OLDWALL, w)) st.wall = OLDWALL[w]; return st; };
+const fixWall = st => { const w = String(st.wall).toLowerCase(); if (has(OLDWALL, w)) st.wall = OLDWALL[w];
+  if (num(st.glue?.mrate) === 30 && num(st.glue?.jrate) === 52){ st.glue.mrate = 8; st.glue.jrate = 30; }   // the first glue rates, replaced on 15.12.2026
+  return st; };
 const PRESETS = [
   {id:'auto', name:'Подобрать под стену'},
   {id:'one', name:'Одна рамка', set:{rail:{on:false}, up:{n:1, rhythm:'eq'}}},
@@ -1169,7 +1171,7 @@ function pack(pieces, L, kerf){
   return bars;
 }
 
-/* Evroplast glue (evroplast.ru/adhesive, prices 15.12.2026). Rates per profile up to 5 cm wide; wider profiles need proportionally more. */
+/* Evroplast glue (evroplast.ru/adhesive, prices 15.12.2026). evroplast.ru gives no consumption: the rates per running metre are the sellers' (290 ml to the wall per 7–10 m, 60 ml joint glue per 20–40 m), set by the user to 8 m and 30 m. */
 const GL = {
   mount:{
     1:{art:'E04.U.290', name:'Клей Европласт универсальный', ml:290, price:998, hint:'Универсальный — для любых стен, интерьер и фасад; молдинг до 100 мм держит без гвоздей.'},
@@ -1178,32 +1180,29 @@ const GL = {
     1:{name:'Клей Европласт стыковочный SMP', hint:'SMP — стык можно поправить, клей не расширяется.', s:{art:'E03.S.60', ml:60, price:520}, l:{art:'E02.S.290', ml:290, price:1399}},
     2:{name:'Клей Европласт стыковочный PU', hint:'PU — полиуретановый, стык шлифуют через 4 часа.', s:{art:'E13.S.60', ml:60, price:520}, l:{art:'E12.S.290', ml:290, price:1399}}}
 };
-const bandK = w => Math.max(1, Math.ceil(w / 50));
 const upN = x => Math.max(0, Math.ceil(x - 1e-6));
 const meters = m => m.toLocaleString('ru-RU', {maximumFractionDigits:1});
-const ml = x => fmt(Math.max(5, Math.ceil(x / 5 - 1e-6) * 5)) + ' мл';
 function calcGlue(spec, cor = []){
   const G = S.glue; if (!G.on || !(spec.length || cor.length)) return null;
-  const mr = clamp(num(G.mrate) || 30, 1, 500), jr = clamp(num(G.jrate) || 52, 1, 500);
-  let mml = 0, jml = 0, joints = 0, m = 0;
-  for (const g of spec){ const k = bandK(g.p.w), len = g.total / 1000; m += len; mml += len * 290 * k / mr; joints += g.joints; jml += g.joints * 120 * k / jr; }
-  let cn = 0; for (const c of cor){ const e = COR[c.a]; cn += c.n; mml += c.n * (e.w + e.h) / 1000 * 290 * bandK(e.aw) / mr; }
+  const mr = clamp(num(G.mrate) || 8, 1, 500), jr = clamp(num(G.jrate) || 30, 1, 500);
+  let m = 0, cm = 0, cn = 0;
+  for (const g of spec) m += g.total / 1000;
+  for (const c of cor){ const e = COR[c.a]; cn += c.n; cm += c.n * (e.w + e.h) / 1000; }   // a corner element counts as the length of its two arms
+  const mt = m + cm, on = `${meters(mt)} пог. м${cn ? ` с ${cn} ${plural(cn, 'угловым элементом', 'угловыми элементами', 'угловыми элементами')}` : ''}`;
   const A = GL.mount[G.mount] || GL.mount[1], J = GL.joint[G.joint] || GL.joint[1], rows = [];
-  const n = Math.max(1, upN(mml / A.ml));
+  const n = Math.max(1, upN(mt / mr));
   rows.push({art:A.art, name:`${A.name} ${A.ml} мл`, n, price:A.price, unit:`${plural(n, 'картридж', 'картриджа', 'картриджей')} по ${A.ml} мл`,
-    what:`к стене: ≈ ${ml(mml)} на ${meters(m)} пог. м${cn ? ` и ${cn} ${plural(cn, 'угловой элемент', 'угловых элемента', 'угловых элементов')}` : ''}`});
-  if (joints){
-    const pk = num(G.pack);
-    const opts = pk === 60 ? [[0, Math.max(1, upN(jml / 60))]] : pk === 290 ? [[Math.max(1, upN(jml / 290)), 0]]
-      : Array.from({length:upN(jml / 290) + 1}, (_, l) => [l, l * 290 >= jml ? 0 : upN((jml - l * 290) / 60)]);
-    let best = null;
-    for (const [l, s] of opts){ const c = l * J.l.price + s * J.s.price; if (l + s && (!best || c < best.c)) best = {l, s, c}; }
-    const what = `${joints} ${plural(joints, 'стык', 'стыка', 'стыков')} — углы рамок и сращивания, ≈ ${ml(jml)}`;
-    for (const [q, t] of [[best.l, J.l], [best.s, J.s]]) if (q) rows.push({art:t.art, name:`${J.name} ${t.ml} мл`, n:q, price:t.price,
-      unit:`${t.ml === 60 ? plural(q, 'туба', 'тубы', 'туб') : plural(q, 'картридж', 'картриджа', 'картриджей')} по ${t.ml} мл`, what});
-  }
+    what:`к стене: ${on}, картридж на ${fmt(mr)} м`});
+  const jml = mt / jr * 60, pk = num(G.pack);
+  const opts = pk === 60 ? [[0, Math.max(1, upN(jml / 60))]] : pk === 290 ? [[Math.max(1, upN(jml / 290)), 0]]
+    : Array.from({length:upN(jml / 290) + 1}, (_, l) => [l, l * 290 >= jml ? 0 : upN((jml - l * 290) / 60)]);
+  let best = null;
+  for (const [l, q] of opts){ const c = l * J.l.price + q * J.s.price; if (l + q && (!best || c < best.c)) best = {l, s:q, c}; }
+  const what = `стыки: ${on}, туба 60 мл на ${fmt(jr)} м`;
+  for (const [q, t] of [[best.l, J.l], [best.s, J.s]]) if (q) rows.push({art:t.art, name:`${J.name} ${t.ml} мл`, n:q, price:t.price,
+    unit:`${t.ml === 60 ? plural(q, 'туба', 'тубы', 'туб') : plural(q, 'картридж', 'картриджа', 'картриджей')} по ${t.ml} мл`, what});
   for (const r of rows) r.cost = r.n * r.price;
-  return {rows, mml, jml, joints, m, n:rows.reduce((a, r) => a + r.n, 0), cost:rows.reduce((a, r) => a + r.cost, 0)};
+  return {rows, m:mt, n:rows.reduce((a, r) => a + r.n, 0), cost:rows.reduce((a, r) => a + r.cost, 0)};
 }
 
 const subtract = (segs, a, b) => segs.flatMap(sg => { const [s, e] = sg; if (b <= s || a >= e) return [sg]; const out = []; if (a > s) out.push([s, a, sg[2], false]); if (b < e) out.push([b, e, false, sg[3]]); return out; });
