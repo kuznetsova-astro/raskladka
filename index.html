@@ -249,6 +249,7 @@ a.btn{display:inline-flex;align-items:center;text-decoration:none;color:inherit}
       <div class="lab">Цвет стены — краски Aeterna</div>
       <div class="palbox" data-pal="wall"></div>
       <label class="palown">Свой цвет<input type="color" id="i-wall" data-k="wall"></label>
+      <div class="colsel" data-part="low" hidden></div>
       <div class="lab">Цвет молдинга</div>
       <div class="seg" id="mcol">
         <button type="button" data-v="white">Белый</button>
@@ -615,7 +616,7 @@ const DEF = {W:3500, H:2700, wall:'#4d6469', mcol:'white', mcustom:'#d8c7a3', ma
   side:150, gap:150,
   up:{n:3, rhythm:'center', custom:'1:2:1', pid:'', mt:150, mb:150, nest:1, ipid:'', ioff:60, ipid2:'', ioff2:40, cor:'', icor:'', icor2:''},
   lo:{n:3, rhythm:'center', custom:'1:2:1', pid:'', mt:150, mb:150, nest:1, ipid:'', ioff:50, ipid2:'', ioff2:30, cor:'', icor:'', icor2:''},
-  ops:[], casing:{on:false, pid:'', col:'mol', custom:'#f3f1ec', aet:'#e9ebdd'}, inner:{col:'mol', custom:'#f3f1ec', aet:'#e9ebdd'}, fill:true,
+  ops:[], casing:{on:false, pid:'', col:'mol', custom:'#f3f1ec', aet:'#e9ebdd'}, inner:{col:'mol', custom:'#f3f1ec', aet:'#e9ebdd'}, low:{col:'same', custom:'#f3f1ec', aet:'#e9ebdd'}, fill:true,
   glue:{on:true, mount:1, joint:1, pack:0, mrate:8, jrate:30},
   kerf:3, dims:true};
 const KEY = 'molding-layout:v1';
@@ -1160,9 +1161,11 @@ const norm = (id, d) => ({id:String(id), art:String(d?.art ?? '').slice(0, 60), 
 const sortCat = a => a.sort((x, y) => ORDER[x.type] - ORDER[y.type] || x.w - y.w || x.art.localeCompare(y.art));
 const tierName = k => !S.rail.on ? 'Рамки' : k === 'up' ? 'Верхний ярус' : 'Нижний ярус';
 const WHITE = '#f3f1ec';
-const molCol = () => S.mcol === 'wall' ? S.wall : S.mcol === 'custom' ? S.mcustom : S.mcol === 'aet' ? S.maet : WHITE;
+// The wall under the divider may have a colour of its own; parts painted "as the wall" there take that colour.
+const lowCol = () => { const c = M?.rail ? S.low.col : 'same'; return c === 'white' ? WHITE : c === 'aet' ? S.low.aet : c === 'custom' ? S.low.custom : S.wall; };
+const molCol = low => S.mcol === 'wall' ? (low ? lowCol() : S.wall) : S.mcol === 'custom' ? S.mcustom : S.mcol === 'aet' ? S.maet : WHITE;
 // Every other part (PARTS) may differ from the moldings: white, the wall colour, an Aeterna shade or a colour of their own.
-const partCol = r => { const c = S[r]?.col; return c === 'white' ? WHITE : c === 'wall' ? S.wall : c === 'custom' ? S[r].custom : c === 'aet' ? S[r].aet : molCol(); };
+const partCol = (r, low = r === 'base') => { const c = S[r]?.col; return c === 'white' ? WHITE : c === 'wall' ? (low ? lowCol() : S.wall) : c === 'custom' ? S[r].custom : c === 'aet' ? S[r].aet : molCol(low); };
 const toast = s => { const t = $('#toast'); t.textContent = s; t.classList.add('on'); clearTimeout(tt); tt = setTimeout(() => t.classList.remove('on'), 2400); };
 const save = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch {} };
 
@@ -1407,7 +1410,7 @@ const fill = (p, s, ox, oy, c = base, q = p.w) => { const t = texFor(p, s, c); i
       if (t){ sh += cuse(t, b, o); co += cuse(t, b, 0); }
       else co += `<rect x="${b.x}" y="${b.y}" width="${b.w}" height="${b.h}" rx="${p.w}" fill="${c}" opacity=".35"/>`; }
   };
-  for (const f of m.frames){ frame(f); for (const r of f.ins) frame(r, partCol('inner')); }
+  for (const f of m.frames){ const low = f.k === 'lo'; frame(f, molCol(low)); for (const r of f.ins) frame(r, partCol('inner', low)); }
   let op = '', so = '';
   const sw = fs * .03;
   for (const o of holes){
@@ -1437,9 +1440,9 @@ const fill = (p, s, ox, oy, c = base, q = p.w) => { const t = texFor(p, s, c); i
     so += `<rect x="${s.x}" y="${s.y}" width="${s.w}" height="${s.h}" rx="12" fill="#fbfbf9" stroke="rgba(0,0,0,.3)" stroke-width="3"/><circle cx="${cx}" cy="${cy}" r="27" fill="none" stroke="rgba(0,0,0,.3)" stroke-width="3"/><circle cx="${cx - 11}" cy="${cy}" r="5" fill="rgba(0,0,0,.45)"/><circle cx="${cx + 11}" cy="${cy}" r="5" fill="rgba(0,0,0,.45)"/>`;
   }
   if (dims){
-    const lc = lum(S.wall) > .3 ? 'rgba(20,22,25,.62)' : 'rgba(255,255,255,.8)';
+    const lcOf = c => lum(c) > .3 ? 'rgba(20,22,25,.62)' : 'rgba(255,255,255,.8)', lcUp = lcOf(S.wall), lcLo = lcOf(lowCol());
     for (const f of m.frames){ const s = `${fmt(f.w)} × ${fmt(f.h)}`, z = fs * .78, r = f.ins[f.ins.length - 1] || f;
-      if (s.length * z * .58 < r.w - 2 * r.p.w - fs * .4) tx += `<text x="${f.x + f.w / 2}" y="${f.y + f.h / 2}" font-size="${z}" fill="${lc}" text-anchor="middle" dominant-baseline="central" font-family="Manrope, Arial, sans-serif" font-weight="600">${s}</text>`; }
+      if (s.length * z * .58 < r.w - 2 * r.p.w - fs * .4) tx += `<text x="${f.x + f.w / 2}" y="${f.y + f.h / 2}" font-size="${z}" fill="${f.k === 'lo' ? lcLo : lcUp}" text-anchor="middle" dominant-baseline="central" font-family="Manrope, Arial, sans-serif" font-weight="600">${s}</text>`; }
     for (const o of holes){
       const z = fs * .72, cx = o.x + o.w / 2, cy = o.y + o.h / 2, s = `${fmt(o.w)} × ${fmt(o.h)}`;
       if (s.length * z * .58 < o.w - fs * .4) tx += `<text x="${cx}" y="${cy}" font-size="${z}" fill="rgba(20,22,25,.62)" text-anchor="middle" dominant-baseline="central" font-family="Manrope, Arial, sans-serif" font-weight="600">${s}${o.t === 'window' ? `<tspan x="${cx}" dy="${z * 1.35}">от пола ${fmt(H - o.y - o.h)}</tspan>` : ''}</text>`;
@@ -1467,13 +1470,15 @@ const fill = (p, s, ox, oy, c = base, q = p.w) => { const t = texFor(p, s, c); i
     const yy = [...ys].sort((a, b) => a - b); for (let i = 0; i < yy.length - 1; i++) dV(yy[i], yy[i + 1], W + fs * 1.7);
     dm = `<path class="dl" fill="none" stroke-width="${fs * .06}" d="${path}"/><g class="dm" font-family="Manrope, Arial, sans-serif" font-weight="600">${text}</g>`;
   }
-  const defs = `<defs><linearGradient id="glass" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#e3ecf1"/><stop offset="1" stop-color="#b7c9d4"/></linearGradient><linearGradient id="wallg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${shade(S.wall, 1.05)}"/><stop offset="1" stop-color="${shade(S.wall, .92)}"/></linearGradient><filter id="blur"><feGaussianBlur stdDeviation="${Math.max(2, fs * .07)}"/></filter>`
+  // Under the divider: the lower colour with the same fall of light as the whole wall.
+  const ly = m.rail ? m.rail.y + m.rail.h / 2 : H, lc = lowCol(), low = lc !== S.wall;
+  const defs = `<defs>${low ? `<linearGradient id="wallg2" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${shade(lc, 1.05 - .13 * ly / H)}"/><stop offset="1" stop-color="${shade(lc, .92)}"/></linearGradient>` : ''}<linearGradient id="glass" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#e3ecf1"/><stop offset="1" stop-color="#b7c9d4"/></linearGradient><linearGradient id="wallg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${shade(S.wall, 1.05)}"/><stop offset="1" stop-color="${shade(S.wall, .92)}"/></linearGradient><filter id="blur"><feGaussianBlur stdDeviation="${Math.max(2, fs * .07)}"/></filter>`
     + [...used.values()].map(u => [...u.s].map(s => `<linearGradient id="g${u.i}${s[0]}" ${GV[s]}>${stops(u.p, s, u.c).map(([o, c]) => `<stop offset="${o.toFixed(3)}" stop-color="${c}"/>`).join('')}</linearGradient>`).join('')).join('') + [...imgs.values()].map(m => `<image id="${m.id}" width="${m.w}" height="${m.h}" preserveAspectRatio="none" href="${m.url}"/>`).join('')
     + (ce ? [['fdL', 0, 0, 1, 0], ['fdR', 1, 0, 0, 0], ['fdU', 0, 0, 0, 1], ['fdD', 0, 1, 0, 0]].map(([id, x1, y1, x2, y2]) => `<linearGradient id="${id}g" x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}"><stop offset="0" stop-color="#000"/><stop offset=".5" stop-color="#fff"/></linearGradient><mask id="${id}" maskContentUnits="objectBoundingBox"><rect width="1" height="1" fill="url(#${id}g)"/></mask>`).join('') : '')
     + [...cdefs].map(([t, d]) => `<image id="${d.id}" width="${d.w}" height="${d.h}" preserveAspectRatio="none" href="${t.url}"/><image id="${d.id}s" width="${d.w}" height="${d.h}" preserveAspectRatio="none" href="${t.sh}"/>`).join('') + pats + '</defs>';
   const touch = m.bands.map(b => { const h = Math.max(b.h, fs * 1.4);
     return `<rect class="hit" data-hit="${b.r}" x="0" y="${b.y + (b.h - h) / 2}" width="${W}" height="${h}" fill="none" pointer-events="all"><title>${b.name}: выбрать профиль</title></rect>`; }).join('');
-  const inner = defs + `<rect x="0" y="0" width="${W}" height="${H}" fill="url(#wallg)"/>${op}<g filter="url(#blur)" fill="#000" fill-rule="evenodd" opacity=".3">${sh}</g><g stroke="rgba(0,0,0,.14)" stroke-width="${fs * .02}">${mo}</g>${co}${ce}${so}<rect class="fl" x="${-fs * .8}" y="${H}" width="${W + fs * 1.6}" height="${fs * .5}"/>${tx}${dm}${touch}`;
+  const inner = defs + `<rect x="0" y="0" width="${W}" height="${H}" fill="url(#wallg)"/>${low ? `<rect x="0" y="${ly}" width="${W}" height="${H - ly}" fill="url(#wallg2)"/>` : ''}${op}<g filter="url(#blur)" fill="#000" fill-rule="evenodd" opacity=".3">${sh}</g><g stroke="rgba(0,0,0,.14)" stroke-width="${fs * .02}">${mo}</g>${co}${ce}${so}<rect class="fl" x="${-fs * .8}" y="${H}" width="${W + fs * 1.6}" height="${fs * .5}"/>${tx}${dm}${touch}`;
   return {vb, inner};
 }
 
@@ -1544,7 +1549,7 @@ function summary(){
   if (M.pk) L.push(`Наличник: ${M.pk.art} ${M.pk.name}`);
   for (const b of M.bands) L.push(`${b.name}${b === M.rail ? ` (центр на ${fmt(M.H - b.y - b.h / 2)} мм от пола)` : ''}: ${b.p.custom ? `свой размер, высота ${b.p.w} мм` : `${b.p.art} ${b.p.name} (${b.p.w} мм)`}`);
   const colW = (v, hex, pl, aet) => v === 'aet' ? aetName(aet) : v === 'white' ? (pl ? 'белые' : 'белый') : v === 'wall' ? 'в цвет стены' : v === 'custom' ? `свой цвет ${hex}` : 'как молдинги';
-  const cl = [`стена — ${aetName(S.wall)}`, `молдинги — ${colW(S.mcol, S.mcustom, true, S.maet)}`];
+  const cl = [`стена — ${aetName(S.wall)}`, ...(M.rail && S.low.col !== 'same' ? [`стена под разделителем — ${colW(S.low.col, S.low.custom, false, S.low.aet)}`] : []), `молдинги — ${colW(S.mcol, S.mcustom, true, S.maet)}`];
   const own = r => S[r].col !== 'mol', colP = (r, pl) => colW(S[r].col, S[r].custom, pl, S[r].aet);
   if (M.frames.some(f => f.ins.length) && own('inner')) cl.push(`внутренние рамки — ${colP('inner', true)}`);
   if (M.pk && own('casing')) cl.push(`наличник — ${colP('casing')}`);
@@ -1652,6 +1657,7 @@ const PAL = {
 };
 // Parts that follow the moldings' colour until they get one of their own.
 const PARTS = {
+  low:{of:'стены под разделителем', on:() => S.rail.on, opts:[['same', 'Как сверху'], ['white', 'Белый']]},
   inner:{of:'внутренних рамок', on:() => ['up', 'lo'].some(k => (k === 'up' || S.rail.on) && num(S[k].n) > 0 && num(S[k].nest) > 1)},
   casing:{of:'наличника', on:() => S.casing.on},
   corn:{of:'карниза', on:() => S.corn.on},
@@ -1855,7 +1861,7 @@ const palHTML = AETG.map((g, gi) => { const a = AET.filter(x => x[3] === gi);
     return `<button type="button" data-c="${c}" style="background:${c};color:${lum(c) > .4 ? 'rgb(20 22 25/.72)' : 'rgb(255 255 255/.88)'}" aria-label="${t}" title="${t}">${n}</button>`; }).join('') + '</div>'; }).join('');
 for (const el of $$('.colsel')){ const k = el.dataset.part, of = PARTS[k].of;
   el.innerHTML = `<div class="lab">Цвет ${of}</div><div class="seg" data-col="${k}" role="group" aria-label="Цвет ${of}">`
-    + [['mol', 'Как молдинги'], ['white', 'Белый'], ['wall', 'В цвет стены'], ['aet', '<i></i>Палитра Aeterna']].map(([v, t]) => `<button type="button" data-v="${v}">${t}</button>`).join('')
+    + [...(PARTS[k].opts || [['mol', 'Как молдинги'], ['white', 'Белый'], ['wall', 'В цвет стены']]), ['aet', '<i></i>Палитра Aeterna']].map(([v, t]) => `<button type="button" data-v="${v}">${t}</button>`).join('')
     + `<span class="own"><button type="button" data-v="custom">Свой</button><input type="color" id="i-${k}-custom" data-k="${k}.custom" aria-label="Свой цвет ${of}"></span></div><div class="palbox" data-pal="${k}" hidden></div>`; }
 for (const bx of $$('.palbox')) bx.innerHTML = `<div class="palsel" aria-live="polite"></div><div class="pal" role="group" aria-label="Цвет ${PAL[bx.dataset.pal].of}: оттенки Aeterna по номерам">${palHTML}</div>`;
 $('#presets').innerHTML = PRESETS.map(p => `<button type="button" data-p="${p.id}">${p.name}</button>`).join('');
