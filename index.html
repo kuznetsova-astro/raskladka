@@ -4,11 +4,25 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Раскладка молдингов</title>
+<meta name="description" content="Раскладка молдингов на стене: схема в масштабе с размерами, карнизы, плинтусы, цвета Aeterna, расчёт материала, клея и стоимости.">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Раскладка молдингов">
+<meta property="og:description" content="Раскладка молдингов на стене: схема в масштабе с размерами, карнизы, плинтусы, цвета Aeterna, расчёт материала, клея и стоимости.">
+<meta property="og:locale" content="ru_RU">
 <meta name="theme-color" content="#ffffff">
-<script src="https://telegram.org/js/telegram-web-app.js" async></script>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%234d6469'/%3E%3Cpath d='M7 7h18v18H7zM11 11h10v10H11z' fill='none' stroke='%23f3f1ec' stroke-width='2'/%3E%3C/svg%3E">
+<script>
+(() => {
+  let bot = /tgWebApp/.test(location.hash);
+  try { bot = bot || !!sessionStorage.getItem('__telegram__initParams'); } catch {}
+  if (!bot) return;
+  const s = document.createElement('script'); s.src = 'https://telegram.org/js/telegram-web-app.js'; s.async = true;
+  document.head.append(s);   // the page's load event waits for it, and tgInit runs on load
+})();
+</script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@600&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@600&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
 <style>
 :root{color-scheme:light dark;
 --bg:light-dark(#ffffff,#121416);--ink:light-dark(#15171a,#ecebe7);--mute:light-dark(#5f646b,#a2a6ac);
@@ -93,6 +107,8 @@ textarea{min-height:120px;font-family:inherit}
 .sw{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
 .sw button{width:40px;height:40px;border-radius:50%;border:3px solid var(--bg);box-shadow:0 0 0 1px var(--field)}
 .sw button[aria-pressed=true]{box-shadow:0 0 0 2px var(--acc)}
+.palbox{display:grid;gap:8px}
+.palbox:not([data-pal=wall]) .pal{max-height:230px}
 .palsel{display:flex;gap:10px;align-items:center;min-height:44px}
 .palsel i{width:40px;height:40px;border-radius:10px;border:1px solid rgb(0 0 0/.14);flex:none}
 .palsel b{display:block;font-size:15px}
@@ -105,6 +121,7 @@ textarea{min-height:120px;font-family:inherit}
 .palown{display:flex;align-items:center;gap:10px}
 input[type=color]{width:48px;height:42px;border:1px solid var(--field);border-radius:10px;padding:3px;background:var(--bg)}
 .seg{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.seg .own{display:inline-flex;gap:6px;align-items:center}
 .seg button{min-height:42px;padding:0 12px;border-radius:10px;border:1px solid var(--field);background:var(--bg);font-weight:700;font-size:14px}
 .seg button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
 
@@ -218,16 +235,16 @@ a.btn{display:inline-flex;align-items:center;text-decoration:none;color:inherit}
         <label>Высота<span class="in"><input id="i-H" data-k="H" type="number" inputmode="numeric" min="300" max="10000" step="10"><em>мм</em></span></label>
       </div>
       <div class="lab">Цвет стены — краски Aeterna</div>
-      <div class="palsel" id="palSel" aria-live="polite"></div>
-      <div class="pal" id="wallSw" role="group" aria-label="Оттенки Aeterna по номерам"></div>
+      <div class="palbox" data-pal="wall"></div>
       <label class="palown">Свой цвет<input type="color" id="i-wall" data-k="wall"></label>
       <div class="lab">Цвет молдинга</div>
       <div class="seg" id="mcol">
         <button type="button" data-v="white">Белый</button>
         <button type="button" data-v="wall">В цвет стены</button>
-        <button type="button" data-v="custom">Свой</button>
-        <input type="color" id="i-mcustom" data-k="mcustom" aria-label="Свой цвет молдинга">
+        <button type="button" data-v="aet">Aeterna</button>
+        <span class="own"><button type="button" data-v="custom">Свой</button><input type="color" id="i-mcustom" data-k="mcustom" aria-label="Свой цвет молдинга"></span>
       </div>
+      <div class="palbox" data-pal="mol" hidden></div>
     </section>
 
     <section class="grp">
@@ -252,12 +269,14 @@ a.btn{display:inline-flex;align-items:center;text-decoration:none;color:inherit}
       <select id="i-corn-pid" data-k="corn.pid" data-def="corn" data-show="corn.on" aria-label="Профиль карниза"></select>
       <label id="h-corn">Высота карниза по стене<span class="in"><input id="i-corn-hgt" data-k="corn.hgt" type="number" inputmode="numeric" min="10" max="600" step="1"><em>мм</em></span></label>
       <div class="lab" data-show="corn.on">Цвет карниза</div>
-      <div class="seg" data-show="corn.on" data-col="corn" role="group" aria-label="Цвет карниза"><button type="button" data-v="mol">Как молдинги</button><button type="button" data-v="white">Белый</button><button type="button" data-v="wall">В цвет стены</button><button type="button" data-v="custom">Свой</button><input type="color" id="i-corn-custom" data-k="corn.custom" aria-label="Свой цвет карниза"></div>
+      <div class="seg" data-show="corn.on" data-col="corn" role="group" aria-label="Цвет карниза"><button type="button" data-v="mol">Как молдинги</button><button type="button" data-v="white">Белый</button><button type="button" data-v="wall">В цвет стены</button><button type="button" data-v="aet">Aeterna</button><span class="own"><button type="button" data-v="custom">Свой</button><input type="color" id="i-corn-custom" data-k="corn.custom" aria-label="Свой цвет карниза"></span></div>
+      <div class="palbox" data-pal="corn" hidden></div>
       <label class="chk"><input type="checkbox" id="i-base-on" data-k="base.on"> Плинтус</label>
       <select id="i-base-pid" data-k="base.pid" data-def="base" data-show="base.on" aria-label="Профиль плинтуса"></select>
       <label id="h-base">Высота плинтуса<span class="in"><input id="i-base-hgt" data-k="base.hgt" type="number" inputmode="numeric" min="10" max="600" step="1"><em>мм</em></span></label>
       <div class="lab" data-show="base.on">Цвет плинтуса</div>
-      <div class="seg" data-show="base.on" data-col="base" role="group" aria-label="Цвет плинтуса"><button type="button" data-v="mol">Как молдинги</button><button type="button" data-v="white">Белый</button><button type="button" data-v="wall">В цвет стены</button><button type="button" data-v="custom">Свой</button><input type="color" id="i-base-custom" data-k="base.custom" aria-label="Свой цвет плинтуса"></div>
+      <div class="seg" data-show="base.on" data-col="base" role="group" aria-label="Цвет плинтуса"><button type="button" data-v="mol">Как молдинги</button><button type="button" data-v="white">Белый</button><button type="button" data-v="wall">В цвет стены</button><button type="button" data-v="aet">Aeterna</button><span class="own"><button type="button" data-v="custom">Свой</button><input type="color" id="i-base-custom" data-k="base.custom" aria-label="Свой цвет плинтуса"></span></div>
+      <div class="palbox" data-pal="base" hidden></div>
     </section>
 
     <section class="grp">
@@ -580,8 +599,8 @@ const corOpts = p => {
       return `<option value="mol:${esc(q.id)}">${esc(q.art)} · ${q.w} мм · ${n} ${plural(n, 'угловой', 'угловых', 'угловых')}</option>`; }).join('')}</optgroup>` : '');
 };
 
-const DEF = {W:3500, H:2700, wall:'#4d6469', mcol:'white', mcustom:'#d8c7a3',
-  corn:{on:true, pid:'', hgt:120, col:'mol', custom:'#f3f1ec'}, base:{on:true, pid:'', hgt:100, col:'mol', custom:'#f3f1ec'}, rail:{on:true, pid:'', h:900},
+const DEF = {W:3500, H:2700, wall:'#4d6469', mcol:'white', mcustom:'#d8c7a3', maet:'#e9ebdd',
+  corn:{on:true, pid:'', hgt:120, col:'mol', custom:'#f3f1ec', aet:'#e9ebdd'}, base:{on:true, pid:'', hgt:100, col:'mol', custom:'#f3f1ec', aet:'#e9ebdd'}, rail:{on:true, pid:'', h:900},
   side:150, gap:150,
   up:{n:3, rhythm:'center', custom:'1:2:1', pid:'', mt:150, mb:150, nest:1, ipid:'', ioff:60, ipid2:'', ioff2:40, cor:'', icor:'', icor2:''},
   lo:{n:3, rhythm:'center', custom:'1:2:1', pid:'', mt:150, mb:150, nest:1, ipid:'', ioff:50, ipid2:'', ioff2:30, cor:'', icor:'', icor2:''},
@@ -737,6 +756,7 @@ const AET = [
 ["","Чаепитие у Даля","#f3cf01",3,"chaepitie-u-dalya"],
 ["","Юпшарский каньон","#006256",3,"yupsharskiy-kanon"]];
 const AETBY = new Map(AET.map(a => [a[2], a]));
+const aetName = hex => { const a = AETBY.get(String(hex).toLowerCase()); return a ? `${a[0] ? a[0] + '. ' : ''}${a[1]} (Aeterna)` : `свой цвет ${hex}`; };
 const AETURL = 'https://evroplast116.ru/product/';
 // The plain swatches the app had before the palette: saved walls in those colours move to the nearest shade.
 const OLDWALL = {'#f1ede6':'#e9ebdd', '#d8cfc2':'#dbd2c2', '#c9b28f':'#cbab9c', '#9aa597':'#95a1a9', '#3f5a73':'#3a5c7e', '#b4694a':'#b55e42', '#2f3133':'#3a3c33'};
@@ -1129,9 +1149,9 @@ const norm = (id, d) => ({id:String(id), art:String(d?.art ?? '').slice(0, 60), 
 const sortCat = a => a.sort((x, y) => ORDER[x.type] - ORDER[y.type] || x.w - y.w || x.art.localeCompare(y.art));
 const tierName = k => !S.rail.on ? 'Рамки' : k === 'up' ? 'Верхний ярус' : 'Нижний ярус';
 const WHITE = '#f3f1ec';
-const molCol = () => S.mcol === 'wall' ? S.wall : S.mcol === 'custom' ? S.mcustom : WHITE;
-// The cornice and the skirting may differ from the moldings: white, the wall colour or a colour of their own.
-const partCol = r => { const c = S[r]?.col; return c === 'white' ? WHITE : c === 'wall' ? S.wall : c === 'custom' ? S[r].custom : molCol(); };
+const molCol = () => S.mcol === 'wall' ? S.wall : S.mcol === 'custom' ? S.mcustom : S.mcol === 'aet' ? S.maet : WHITE;
+// The cornice and the skirting may differ from the moldings: white, the wall colour, an Aeterna shade or a colour of their own.
+const partCol = r => { const c = S[r]?.col; return c === 'white' ? WHITE : c === 'wall' ? S.wall : c === 'custom' ? S[r].custom : c === 'aet' ? S[r].aet : molCol(); };
 const toast = s => { const t = $('#toast'); t.textContent = s; t.classList.add('on'); clearTimeout(tt); tt = setTimeout(() => t.classList.remove('on'), 2400); };
 const save = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch {} };
 
@@ -1510,9 +1530,9 @@ function summary(){
     : `${o.name}: ${fmt(o.w)} × ${fmt(o.h)} мм, ${fmt(o.x)} мм от левого края${o.t === 'window' ? `, низ на ${fmt(M.H - o.y - o.h)} мм от пола` : ''}`);
   if (M.pk) L.push(`Наличник: ${M.pk.art} ${M.pk.name}`);
   for (const b of M.bands) L.push(`${b.name}${b === M.rail ? ` (центр на ${fmt(M.H - b.y - b.h / 2)} мм от пола)` : ''}: ${b.p.custom ? `свой размер, высота ${b.p.w} мм` : `${b.p.art} ${b.p.name} (${b.p.w} мм)`}`);
-  const colW = (v, hex, pl) => v === 'white' ? (pl ? 'белые' : 'белый') : v === 'wall' ? 'в цвет стены' : v === 'custom' ? `свой цвет ${hex}` : 'как молдинги';
-  const aw = AETBY.get(String(S.wall).toLowerCase()), cl = [`стена — ${aw ? `${aw[0] ? aw[0] + '. ' : ''}${aw[1]} (Aeterna)` : `свой цвет ${S.wall}`}`, `молдинги — ${colW(S.mcol, S.mcustom, true)}`];
-  for (const b of M.bands) if (b.r) cl.push(`${b.name.toLowerCase()} — ${colW(S[b.r].col, S[b.r].custom)}`);
+  const colW = (v, hex, pl, aet) => v === 'aet' ? aetName(aet) : v === 'white' ? (pl ? 'белые' : 'белый') : v === 'wall' ? 'в цвет стены' : v === 'custom' ? `свой цвет ${hex}` : 'как молдинги';
+  const cl = [`стена — ${aetName(S.wall)}`, `молдинги — ${colW(S.mcol, S.mcustom, true, S.maet)}`];
+  for (const b of M.bands) if (b.r) cl.push(`${b.name.toLowerCase()} — ${colW(S[b.r].col, S[b.r].custom, false, S[b.r].aet)}`);
   L.push(`Цвет: ${cl.join('; ')}`);
   for (const k of ['up', 'lo']){
     const fr = M.frames.filter(f => f.k === k); if (!fr.length) continue;
@@ -1604,21 +1624,29 @@ function syncVis(){
   $('#glueHint').textContent = `${(GL.mount[S.glue.mount] || GL.mount[1]).hint} ${(GL.joint[S.glue.joint] || GL.joint[1]).hint}`;
   for (const b of $$('[data-add]')) b.disabled = S.ops.length >= 12;
   for (const b of $$('#mcol button')) b.setAttribute('aria-pressed', b.dataset.v === S.mcol);
-  for (const b of $$('#wallSw button')) b.setAttribute('aria-pressed', b.dataset.c === String(S.wall).toLowerCase());
-  syncPaint();
+  for (const k of Object.keys(PAL)) syncPaint(k);
   $('#undo').disabled = hist.length < 2;
 }
 
+// The Aeterna palettes: the wall's is always open, the others only when their colour is taken from Aeterna.
+const PAL = {
+  wall:{of:'стены', on:() => true, get:() => S.wall, set:c => { S.wall = c; }},
+  mol:{of:'молдингов', on:() => S.mcol === 'aet', get:() => S.maet, set:c => { S.maet = c; }},
+  corn:{of:'карниза', on:() => S.corn.on && S.corn.col === 'aet', get:() => S.corn.aet, set:c => { S.corn.aet = c; }},
+  base:{of:'плинтуса', on:() => S.base.on && S.base.col === 'aet', get:() => S.base.aet, set:c => { S.base.aet = c; }}};
 // Name of the chosen shade; when the shade changes (undo, loaded layout) and is out of sight, the list scrolls to it.
-let palShown = '';
-function syncPaint(){
-  const a = AETBY.get(String(S.wall).toLowerCase());
-  $('#palSel').innerHTML = `<i style="background:${esc(S.wall)}"></i><span>` + (a
+const palShown = {};
+function syncPaint(k){
+  const P = PAL[k], bx = $(`.palbox[data-pal=${k}]`), c = String(P.get()).toLowerCase(), a = AETBY.get(c);
+  bx.hidden = !P.on(); if (bx.hidden){ palShown[k] = ''; return; }
+  bx.querySelector('.palsel').innerHTML = `<i style="background:${esc(c)}"></i><span>` + (a
     ? `<b>${a[0] ? esc(a[0]) + '. ' : ''}${esc(a[1])}</b><small>${esc(AETG[a[3]])} · <a href="${AETURL + encodeURI(a[4])}" target="_blank" rel="noopener">на сайте</a></small>`
     : '<b>Свой цвет</b><small>не из палитры Aeterna</small>') + '</span>';
-  const box = $('#wallSw'), b = box.querySelector('button[aria-pressed=true]');
-  if (!b || !box.clientHeight || palShown === b.dataset.c) return;
-  palShown = b.dataset.c;
+  const box = bx.querySelector('.pal');
+  for (const b of box.querySelectorAll('button')) b.setAttribute('aria-pressed', String(b.dataset.c === c));
+  const b = box.querySelector('button[aria-pressed=true]');
+  if (!b || !box.clientHeight || palShown[k] === c) return;
+  palShown[k] = c;
   const top = b.offsetTop - 40, bot = b.offsetTop + b.offsetHeight + 8;
   if (top < box.scrollTop || bot > box.scrollTop + box.clientHeight) box.scrollTop = Math.max(0, b.offsetTop - box.clientHeight / 2);
 }
@@ -1789,9 +1817,10 @@ const route = () => view(location.hash === '#catalog' ? 'catalog' : 'plan');
 
 /* ---------- wiring ---------- */
 $('#tiers').innerHTML = tierHTML('up', 'Рамки — верхний ярус') + tierHTML('lo', 'Рамки — нижний ярус');
-$('#wallSw').innerHTML = AETG.map((g, gi) => { const a = AET.filter(x => x[3] === gi);
+const palHTML = AETG.map((g, gi) => { const a = AET.filter(x => x[3] === gi);
   return `<h4>${g} · ${a.length}</h4><div class="palg">` + a.map(([n, name, c]) => { const t = (n ? n + '. ' : '') + name;
     return `<button type="button" data-c="${c}" style="background:${c};color:${lum(c) > .4 ? 'rgb(20 22 25/.72)' : 'rgb(255 255 255/.88)'}" aria-label="${t}" title="${t}">${n}</button>`; }).join('') + '</div>'; }).join('');
+for (const bx of $$('.palbox')) bx.innerHTML = `<div class="palsel" aria-live="polite"></div><div class="pal" role="group" aria-label="Цвет ${PAL[bx.dataset.pal].of}: оттенки Aeterna по номерам">${palHTML}</div>`;
 $('#presets').innerHTML = PRESETS.map(p => `<button type="button" data-p="${p.id}">${p.name}</button>`).join('');
 
 const panel = $('#panel');
@@ -1816,8 +1845,8 @@ panel.addEventListener('change', e => { if (e.target.dataset.k) commit(); });
 panel.addEventListener('click', e => {
   const st = e.target.closest('[data-step]');
   if (st){ const k = st.dataset.step; setPath(S, k, clamp(num(getPath(S, k)) + num(st.dataset.d), 0, 8)); syncInputs(); update(); commit(); return; }
-  const sw = e.target.closest('#wallSw button');
-  if (sw){ S.wall = sw.dataset.c; syncInputs(); update(); commit(); return; }
+  const sw = e.target.closest('.pal button');
+  if (sw){ PAL[sw.closest('.palbox').dataset.pal].set(sw.dataset.c); syncInputs(); update(); commit(); return; }
   const ad = e.target.closest('[data-add]');
   if (ad && S.ops.length < 12){
     const t = ad.dataset.add, W = clamp(num(S.W), 300, 30000), r10 = v => Math.max(0, Math.round(v / 10) * 10);
@@ -1831,7 +1860,7 @@ panel.addEventListener('click', e => {
   const sg = e.target.closest('[data-seg] button');
   if (sg){ setPath(S, sg.parentElement.dataset.seg, num(sg.dataset.v)); syncInputs(); update(); commit(); return; }
   const pcb = e.target.closest('[data-col] button');
-  if (pcb){ S[pcb.parentElement.dataset.col].col = pcb.dataset.v; update(); commit(); return; }
+  if (pcb){ S[pcb.closest('[data-col]').dataset.col].col = pcb.dataset.v; update(); commit(); return; }
   const mc = e.target.closest('#mcol button');
   if (mc){ S.mcol = mc.dataset.v; update(); commit(); }
 });
