@@ -85,6 +85,9 @@ h1{font:600 clamp(26px,3vw,34px)/1.05 "Cormorant Garamond",Georgia,serif;margin:
 .fb-top b{font-size:15px}
 .fb-sel{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px}
 .fb-sel .fb-gap{max-width:190px}
+.fb-two{border-top:1px solid var(--line);padding-top:10px}
+.hit{cursor:pointer}
+.hit:hover{stroke:var(--acc);stroke-width:2px;vector-effect:non-scaling-stroke}
 .fb-hint{margin:0;font-size:13px;color:var(--mute)}
 @media(max-width:560px){.figs{grid-template-columns:repeat(2,minmax(0,1fr))}}
 
@@ -108,6 +111,9 @@ textarea{min-height:120px;font-family:inherit}
 .sw button{width:40px;height:40px;border-radius:50%;border:3px solid var(--bg);box-shadow:0 0 0 1px var(--field)}
 .sw button[aria-pressed=true]{box-shadow:0 0 0 2px var(--acc)}
 .palbox{display:grid;gap:8px}
+.colsel{display:grid;gap:10px}
+.seg [data-v=aet]{display:inline-flex;align-items:center;gap:8px}
+.seg [data-v=aet] i{width:16px;height:16px;border-radius:50%;background:conic-gradient(#d99c44,#b55e42,#81666f,#3a5c7e,#55949c,#708073,#d99c44)}
 .palbox:not([data-pal=wall]) .pal{max-height:230px}
 .palsel{display:flex;gap:10px;align-items:center;min-height:44px}
 .palsel i{width:40px;height:40px;border-radius:10px;border:1px solid rgb(0 0 0/.14);flex:none}
@@ -212,11 +218,17 @@ a.btn{display:inline-flex;align-items:center;text-decoration:none;color:inherit}
         <label><span id="fb-l1">Профиль рамки</span><select id="fb-pid" data-fb="pid" data-k="up.pid" data-def="frame"></select></label>
         <label><span id="fb-l2">Углы рамки</span><select id="fb-cor" data-fb="cor"></select></label>
         <label data-fblv="2">Внутренняя рамка<select id="fb-ipid" data-fb="ipid" data-k="up.ipid" data-def="inner"></select></label>
-        <label data-fblv="2" data-cor>Углы внутренней<select id="fb-icor" data-fb="icor"></select></label>
+        <label data-fblv="2" data-cor><span id="fb-l3">Углы внутренней</span><select id="fb-icor" data-fb="icor"></select></label>
         <label data-fblv="2" class="fb-gap">Зазор между ними<span class="in"><input id="fb-ioff" data-fb="ioff" type="number" inputmode="numeric" min="0" step="5"><em>мм</em></span></label>
         <label data-fblv="3">Третья рамка<select id="fb-ipid2" data-fb="ipid2" data-k="up.ipid2" data-def="inner2"></select></label>
-        <label data-fblv="3" data-cor>Углы третьей<select id="fb-icor2" data-fb="icor2"></select></label>
+        <label data-fblv="3" data-cor><span id="fb-l4">Углы третьей</span><select id="fb-icor2" data-fb="icor2"></select></label>
         <label data-fblv="3" class="fb-gap">Зазор<span class="in"><input id="fb-ioff2" data-fb="ioff2" type="number" inputmode="numeric" min="0" step="5"><em>мм</em></span></label>
+      </div>
+      <div class="fb-sel fb-two" id="fbTwo" hidden>
+        <label>Молдинг разделителя<select id="fb-rail" data-k="rail.pid" data-def="rail"></select></label>
+        <label data-low="1"><span id="fb-l5">Углы рамок снизу</span><select id="fbl-cor" data-fbl="cor"></select></label>
+        <label data-low="2">Углы внутренней снизу<select id="fbl-icor" data-fbl="icor"></select></label>
+        <label data-low="3">Углы третьей снизу<select id="fbl-icor2" data-fbl="icor2"></select></label>
       </div>
       <p class="fb-hint" id="fb-hint" hidden></p>
     </div>
@@ -241,10 +253,11 @@ a.btn{display:inline-flex;align-items:center;text-decoration:none;color:inherit}
       <div class="seg" id="mcol">
         <button type="button" data-v="white">Белый</button>
         <button type="button" data-v="wall">В цвет стены</button>
-        <button type="button" data-v="aet">Aeterna</button>
+        <button type="button" data-v="aet"><i></i>Палитра Aeterna</button>
         <span class="own"><button type="button" data-v="custom">Свой</button><input type="color" id="i-mcustom" data-k="mcustom" aria-label="Свой цвет молдинга"></span>
       </div>
       <div class="palbox" data-pal="mol" hidden></div>
+      <div class="colsel" data-part="inner" hidden></div>
     </section>
 
     <section class="grp">
@@ -258,6 +271,7 @@ a.btn{display:inline-flex;align-items:center;text-decoration:none;color:inherit}
       <div id="opsExtra" class="grp" style="border:0;padding:0">
         <label class="chk"><input type="checkbox" id="i-casing-on" data-k="casing.on"> Наличник из молдинга</label>
         <select id="i-casing-pid" data-k="casing.pid" data-def="casing" data-show="casing.on" aria-label="Профиль наличника"></select>
+        <div class="colsel" data-part="casing" hidden></div>
         <label class="chk"><input type="checkbox" id="i-fill" data-k="fill"> Рамки над дверью и под окном</label>
         <p class="mute small" style="margin:0">Рамки обходят проёмы: на каждый свободный участок стены — минимум одна рамка.</p>
       </div>
@@ -268,15 +282,11 @@ a.btn{display:inline-flex;align-items:center;text-decoration:none;color:inherit}
       <label class="chk"><input type="checkbox" id="i-corn-on" data-k="corn.on"> Карниз под потолком</label>
       <select id="i-corn-pid" data-k="corn.pid" data-def="corn" data-show="corn.on" aria-label="Профиль карниза"></select>
       <label id="h-corn">Высота карниза по стене<span class="in"><input id="i-corn-hgt" data-k="corn.hgt" type="number" inputmode="numeric" min="10" max="600" step="1"><em>мм</em></span></label>
-      <div class="lab" data-show="corn.on">Цвет карниза</div>
-      <div class="seg" data-show="corn.on" data-col="corn" role="group" aria-label="Цвет карниза"><button type="button" data-v="mol">Как молдинги</button><button type="button" data-v="white">Белый</button><button type="button" data-v="wall">В цвет стены</button><button type="button" data-v="aet">Aeterna</button><span class="own"><button type="button" data-v="custom">Свой</button><input type="color" id="i-corn-custom" data-k="corn.custom" aria-label="Свой цвет карниза"></span></div>
-      <div class="palbox" data-pal="corn" hidden></div>
+      <div class="colsel" data-part="corn" hidden></div>
       <label class="chk"><input type="checkbox" id="i-base-on" data-k="base.on"> Плинтус</label>
       <select id="i-base-pid" data-k="base.pid" data-def="base" data-show="base.on" aria-label="Профиль плинтуса"></select>
       <label id="h-base">Высота плинтуса<span class="in"><input id="i-base-hgt" data-k="base.hgt" type="number" inputmode="numeric" min="10" max="600" step="1"><em>мм</em></span></label>
-      <div class="lab" data-show="base.on">Цвет плинтуса</div>
-      <div class="seg" data-show="base.on" data-col="base" role="group" aria-label="Цвет плинтуса"><button type="button" data-v="mol">Как молдинги</button><button type="button" data-v="white">Белый</button><button type="button" data-v="wall">В цвет стены</button><button type="button" data-v="aet">Aeterna</button><span class="own"><button type="button" data-v="custom">Свой</button><input type="color" id="i-base-custom" data-k="base.custom" aria-label="Свой цвет плинтуса"></span></div>
-      <div class="palbox" data-pal="base" hidden></div>
+      <div class="colsel" data-part="base" hidden></div>
     </section>
 
     <section class="grp">
@@ -285,6 +295,7 @@ a.btn{display:inline-flex;align-items:center;text-decoration:none;color:inherit}
       <div data-show="rail.on" class="grp" style="border:0;padding:0">
         <select id="i-rail-pid" data-k="rail.pid" data-def="rail" aria-label="Профиль разделителя"></select>
         <label>Высота от пола до центра<span class="in"><input id="i-rail-h" data-k="rail.h" type="number" inputmode="numeric" step="10"><em>мм</em></span></label>
+        <div class="colsel" data-part="rail" hidden></div>
       </div>
     </section>
 
@@ -600,11 +611,11 @@ const corOpts = p => {
 };
 
 const DEF = {W:3500, H:2700, wall:'#4d6469', mcol:'white', mcustom:'#d8c7a3', maet:'#e9ebdd',
-  corn:{on:true, pid:'', hgt:120, col:'mol', custom:'#f3f1ec', aet:'#e9ebdd'}, base:{on:true, pid:'', hgt:100, col:'mol', custom:'#f3f1ec', aet:'#e9ebdd'}, rail:{on:true, pid:'', h:900},
+  corn:{on:true, pid:'', hgt:120, col:'mol', custom:'#f3f1ec', aet:'#e9ebdd'}, base:{on:true, pid:'', hgt:100, col:'mol', custom:'#f3f1ec', aet:'#e9ebdd'}, rail:{on:true, pid:'', h:900, col:'mol', custom:'#f3f1ec', aet:'#e9ebdd'},
   side:150, gap:150,
   up:{n:3, rhythm:'center', custom:'1:2:1', pid:'', mt:150, mb:150, nest:1, ipid:'', ioff:60, ipid2:'', ioff2:40, cor:'', icor:'', icor2:''},
   lo:{n:3, rhythm:'center', custom:'1:2:1', pid:'', mt:150, mb:150, nest:1, ipid:'', ioff:50, ipid2:'', ioff2:30, cor:'', icor:'', icor2:''},
-  ops:[], casing:{on:false, pid:''}, fill:true,
+  ops:[], casing:{on:false, pid:'', col:'mol', custom:'#f3f1ec', aet:'#e9ebdd'}, inner:{col:'mol', custom:'#f3f1ec', aet:'#e9ebdd'}, fill:true,
   glue:{on:true, mount:1, joint:1, pack:0, mrate:8, jrate:30},
   kerf:3, dims:true};
 const KEY = 'molding-layout:v1';
@@ -1150,7 +1161,7 @@ const sortCat = a => a.sort((x, y) => ORDER[x.type] - ORDER[y.type] || x.w - y.w
 const tierName = k => !S.rail.on ? 'Рамки' : k === 'up' ? 'Верхний ярус' : 'Нижний ярус';
 const WHITE = '#f3f1ec';
 const molCol = () => S.mcol === 'wall' ? S.wall : S.mcol === 'custom' ? S.mcustom : S.mcol === 'aet' ? S.maet : WHITE;
-// The cornice and the skirting may differ from the moldings: white, the wall colour, an Aeterna shade or a colour of their own.
+// Every other part (PARTS) may differ from the moldings: white, the wall colour, an Aeterna shade or a colour of their own.
 const partCol = r => { const c = S[r]?.col; return c === 'white' ? WHITE : c === 'wall' ? S.wall : c === 'custom' ? S[r].custom : c === 'aet' ? S[r].aet : molCol(); };
 const toast = s => { const t = $('#toast'); t.textContent = s; t.classList.add('on'); clearTimeout(tt); tt = setTimeout(() => t.classList.remove('on'), 2400); };
 const save = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch {} };
@@ -1254,7 +1265,7 @@ function compute(){
     if (lo > hi) warn.push('Стена слишком низкая для разделителя.');
     else {
       if (rt < lo || rt > hi){ warn.push('Разделитель не помещается на заданной высоте — сдвинут в допустимые пределы.'); rt = clamp(rt, lo, hi); }
-      rail = band(pr, rt, pr.w, 'top', 'Разделитель');
+      rail = band(pr, rt, pr.w, 'top', 'Разделитель'); rail.r = 'rail';
       zones = [['up', top, rt], ['lo', rt + pr.w, bot]];
     }
   }
@@ -1364,20 +1375,20 @@ const fill = (p, s, ox, oy, c = base, q = p.w) => { const t = texFor(p, s, c); i
   const n = 'tp' + pn++; pats += `<pattern id="${n}" patternUnits="userSpaceOnUse" width="${t.w}" height="${t.h}" patternTransform="translate(${ox} ${oy})${sc}"><use href="#${im.id}"/></pattern>`;
   return `url(#${n})`; };
   const ring = (r, p, o) => { const {x, y, w, h} = r, q = p.w; return `<path d="M${x + o} ${y + o}h${w}v${h}h${-w}zM${x + o + q} ${y + o + q}v${h - 2 * q}h${w - 2 * q}v${2 * q - h}z"/>`; };
-  const quad = (r, p) => { const {x, y, w, h} = r, q = p.w, X = x + w, Y = y + h;
-    return `<polygon points="${x},${y} ${X},${y} ${X - q},${y + q} ${x + q},${y + q}" fill="${fill(p, 'top', x, y)}"/>`
-      + `<polygon points="${x},${Y} ${X},${Y} ${X - q},${Y - q} ${x + q},${Y - q}" fill="${fill(p, 'bottom', x, Y - q)}"/>`
-      + `<polygon points="${x},${y} ${x + q},${y + q} ${x + q},${Y - q} ${x},${Y}" fill="${fill(p, 'left', x, y)}"/>`
-      + `<polygon points="${X},${y} ${X - q},${y + q} ${X - q},${Y - q} ${X},${Y}" fill="${fill(p, 'right', X - q, y)}"/>`; };
+  const quad = (r, p, c = base) => { const {x, y, w, h} = r, q = p.w, X = x + w, Y = y + h;
+    return `<polygon points="${x},${y} ${X},${y} ${X - q},${y + q} ${x + q},${y + q}" fill="${fill(p, 'top', x, y, c)}"/>`
+      + `<polygon points="${x},${Y} ${X},${Y} ${X - q},${Y - q} ${x + q},${Y - q}" fill="${fill(p, 'bottom', x, Y - q, c)}"/>`
+      + `<polygon points="${x},${y} ${x + q},${y + q} ${x + q},${Y - q} ${x},${Y}" fill="${fill(p, 'left', x, y, c)}"/>`
+      + `<polygon points="${X},${y} ${X - q},${y + q} ${X - q},${Y - q} ${X},${Y}" fill="${fill(p, 'right', X - q, y, c)}"/>`; };
   let sh = '', mo = '', co = '', ce = '', tx = '', dm = '';
-  for (const b of m.bands) for (const [s, e] of b.segs){ sh += `<rect x="${s}" y="${b.y + boff(b) * .6}" width="${e - s}" height="${b.h}"/>`; mo += `<rect x="${s}" y="${b.y}" width="${e - s}" height="${b.h}" fill="${fill(b.p, b.o, s, b.y, b.r ? partCol(b.r) : base)}"/>`; }
+  for (const b of m.bands) for (const [s, e] of b.segs){ sh += `<rect x="${s}" y="${b.y + boff(b) * .6}" width="${e - s}" height="${b.h}"/>`; mo += `<rect x="${s}" y="${b.y}" width="${e - s}" height="${b.h}" fill="${fill(b.p, b.o, s, b.y, partCol(b.r))}"/>`; }
   const cdefs = new Map();
   const cuse = (t, b, o) => { let d = cdefs.get(t); if (!d) cdefs.set(t, d = {id:'ci' + cdefs.size, w:b.w, h:b.h});
     return `<use href="#${d.id}${o ? 's' : ''}" x="${b.x + o}" y="${b.y + o}"/>`; };
   const OV = 6;   // mm of each straight piece laid over the corner element's arm (every arm is straight for at least 7 mm)
-  const frame = r => {
+  const frame = (r, c = base) => {
     const p = r.p, o = off(p);
-    if (!r.cor){ sh += ring(r, p, o); mo += quad(r, p); return; }
+    if (!r.cor){ sh += ring(r, p, o); mo += quad(r, p, c); return; }
     /* A straight piece is drawn as wide as the arms of its two corner elements and runs OV mm onto them, fading out,
        so the arm's end face and the piece's own end do not show as a seam. Only its long edges are outlined. */
     const [tl, tr, br, bl] = r.cor, aw = (a, b) => (COR[a.a].aw + COR[b.a].aw) / 2 || p.w;
@@ -1385,18 +1396,18 @@ const fill = (p, s, ox, oy, c = base, q = p.w) => { const t = texFor(p, s, c); i
     for (const [s, x, y, w, h, q] of [['top', sg.top[0], r.y, sg.top[1] - sg.top[0], qt, qt], ['bottom', sg.bottom[0], Y - qb, sg.bottom[1] - sg.bottom[0], qb, qb],
       ['left', r.x, sg.left[0], ql, sg.left[1] - sg.left[0], ql], ['right', X - qr, sg.right[0], qr, sg.right[1] - sg.right[0], qr]]){
       if (w < 1 || h < 1) continue;
-      const v = s === 'top' || s === 'bottom', fl = fill(p, s, x, y, base, q);
+      const v = s === 'top' || s === 'bottom', fl = fill(p, s, x, y, c, q);
       sh += `<rect x="${x + o}" y="${y + o}" width="${w}" height="${h}"/>`;
       mo += `<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="${fl}" stroke="none"/><path d="${v ? `M${x} ${y}h${w}M${x} ${y + h}h${w}` : `M${x} ${y}v${h}M${x + w} ${y}v${h}`}" fill="none"/>`;
       const e = Math.min(1, (v ? w : h) / 2);
       ce += v ? `<rect x="${x - OV}" y="${y}" width="${OV + e}" height="${h}" fill="${fl}" mask="url(#fdL)"/><rect x="${x + w - e}" y="${y}" width="${OV + e}" height="${h}" fill="${fl}" mask="url(#fdR)"/>`
         : `<rect x="${x}" y="${y - OV}" width="${w}" height="${OV + e}" fill="${fl}" mask="url(#fdU)"/><rect x="${x}" y="${y + h - e}" width="${w}" height="${OV + e}" fill="${fl}" mask="url(#fdD)"/>`;
     }
-    for (const b of r.cor){ const t = corTex(b.a, b.r, base);
+    for (const b of r.cor){ const t = corTex(b.a, b.r, c);
       if (t){ sh += cuse(t, b, o); co += cuse(t, b, 0); }
-      else co += `<rect x="${b.x}" y="${b.y}" width="${b.w}" height="${b.h}" rx="${p.w}" fill="${base}" opacity=".35"/>`; }
+      else co += `<rect x="${b.x}" y="${b.y}" width="${b.w}" height="${b.h}" rx="${p.w}" fill="${c}" opacity=".35"/>`; }
   };
-  for (const f of m.frames){ frame(f); for (const r of f.ins) frame(r); }
+  for (const f of m.frames){ frame(f); for (const r of f.ins) frame(r, partCol('inner')); }
   let op = '', so = '';
   const sw = fs * .03;
   for (const o of holes){
@@ -1412,13 +1423,13 @@ const fill = (p, s, ox, oy, c = base, q = p.w) => { const t = texFor(p, s, c); i
       so += `<rect x="${x - 50}" y="${Y}" width="${w + 100}" height="35" fill="#f6f6f3" stroke="rgba(0,0,0,.25)" stroke-width="${sw}"/>`;
     }
     if (m.pk){
-      const c = o.c, p = m.pk, r = o.occ, d = off(p);
+      const c = o.c, p = m.pk, r = o.occ, d = off(p), pc = partCol('casing');
       if (o.t === 'door'){
         sh += `<rect x="${r.x + d}" y="${r.y + d}" width="${r.w}" height="${c}"/><rect x="${r.x + d}" y="${y + d}" width="${c}" height="${h}"/><rect x="${X + d}" y="${y + d}" width="${c}" height="${h}"/>`;
-        mo += `<polygon points="${r.x},${r.y} ${X + c},${r.y} ${X},${y} ${x},${y}" fill="${fill(p, 'top', r.x, r.y)}"/>`
-          + `<polygon points="${r.x},${r.y} ${x},${y} ${x},${H} ${r.x},${H}" fill="${fill(p, 'left', r.x, r.y)}"/>`
-          + `<polygon points="${X + c},${r.y} ${X},${y} ${X},${H} ${X + c},${H}" fill="${fill(p, 'right', X, r.y)}"/>`;
-      } else { sh += ring(r, p, d); mo += quad(r, p); }
+        mo += `<polygon points="${r.x},${r.y} ${X + c},${r.y} ${X},${y} ${x},${y}" fill="${fill(p, 'top', r.x, r.y, pc)}"/>`
+          + `<polygon points="${r.x},${r.y} ${x},${y} ${x},${H} ${r.x},${H}" fill="${fill(p, 'left', r.x, r.y, pc)}"/>`
+          + `<polygon points="${X + c},${r.y} ${X},${y} ${X},${H} ${X + c},${H}" fill="${fill(p, 'right', X, r.y, pc)}"/>`;
+      } else { sh += ring(r, p, d); mo += quad(r, p, pc); }
     }
   }
   for (const s of socks){
@@ -1460,7 +1471,9 @@ const fill = (p, s, ox, oy, c = base, q = p.w) => { const t = texFor(p, s, c); i
     + [...used.values()].map(u => [...u.s].map(s => `<linearGradient id="g${u.i}${s[0]}" ${GV[s]}>${stops(u.p, s, u.c).map(([o, c]) => `<stop offset="${o.toFixed(3)}" stop-color="${c}"/>`).join('')}</linearGradient>`).join('')).join('') + [...imgs.values()].map(m => `<image id="${m.id}" width="${m.w}" height="${m.h}" preserveAspectRatio="none" href="${m.url}"/>`).join('')
     + (ce ? [['fdL', 0, 0, 1, 0], ['fdR', 1, 0, 0, 0], ['fdU', 0, 0, 0, 1], ['fdD', 0, 1, 0, 0]].map(([id, x1, y1, x2, y2]) => `<linearGradient id="${id}g" x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}"><stop offset="0" stop-color="#000"/><stop offset=".5" stop-color="#fff"/></linearGradient><mask id="${id}" maskContentUnits="objectBoundingBox"><rect width="1" height="1" fill="url(#${id}g)"/></mask>`).join('') : '')
     + [...cdefs].map(([t, d]) => `<image id="${d.id}" width="${d.w}" height="${d.h}" preserveAspectRatio="none" href="${t.url}"/><image id="${d.id}s" width="${d.w}" height="${d.h}" preserveAspectRatio="none" href="${t.sh}"/>`).join('') + pats + '</defs>';
-  const inner = defs + `<rect x="0" y="0" width="${W}" height="${H}" fill="url(#wallg)"/>${op}<g filter="url(#blur)" fill="#000" fill-rule="evenodd" opacity=".3">${sh}</g><g stroke="rgba(0,0,0,.14)" stroke-width="${fs * .02}">${mo}</g>${co}${ce}${so}<rect class="fl" x="${-fs * .8}" y="${H}" width="${W + fs * 1.6}" height="${fs * .5}"/>${tx}${dm}`;
+  const touch = m.bands.map(b => { const h = Math.max(b.h, fs * 1.4);
+    return `<rect class="hit" data-hit="${b.r}" x="0" y="${b.y + (b.h - h) / 2}" width="${W}" height="${h}" fill="none" pointer-events="all"><title>${b.name}: выбрать профиль</title></rect>`; }).join('');
+  const inner = defs + `<rect x="0" y="0" width="${W}" height="${H}" fill="url(#wallg)"/>${op}<g filter="url(#blur)" fill="#000" fill-rule="evenodd" opacity=".3">${sh}</g><g stroke="rgba(0,0,0,.14)" stroke-width="${fs * .02}">${mo}</g>${co}${ce}${so}<rect class="fl" x="${-fs * .8}" y="${H}" width="${W + fs * 1.6}" height="${fs * .5}"/>${tx}${dm}${touch}`;
   return {vb, inner};
 }
 
@@ -1532,7 +1545,10 @@ function summary(){
   for (const b of M.bands) L.push(`${b.name}${b === M.rail ? ` (центр на ${fmt(M.H - b.y - b.h / 2)} мм от пола)` : ''}: ${b.p.custom ? `свой размер, высота ${b.p.w} мм` : `${b.p.art} ${b.p.name} (${b.p.w} мм)`}`);
   const colW = (v, hex, pl, aet) => v === 'aet' ? aetName(aet) : v === 'white' ? (pl ? 'белые' : 'белый') : v === 'wall' ? 'в цвет стены' : v === 'custom' ? `свой цвет ${hex}` : 'как молдинги';
   const cl = [`стена — ${aetName(S.wall)}`, `молдинги — ${colW(S.mcol, S.mcustom, true, S.maet)}`];
-  for (const b of M.bands) if (b.r) cl.push(`${b.name.toLowerCase()} — ${colW(S[b.r].col, S[b.r].custom, false, S[b.r].aet)}`);
+  const own = r => S[r].col !== 'mol', colP = (r, pl) => colW(S[r].col, S[r].custom, pl, S[r].aet);
+  if (M.frames.some(f => f.ins.length) && own('inner')) cl.push(`внутренние рамки — ${colP('inner', true)}`);
+  if (M.pk && own('casing')) cl.push(`наличник — ${colP('casing')}`);
+  for (const b of M.bands) if (b.r !== 'rail' || own('rail')) cl.push(`${b.name.toLowerCase()} — ${colW(S[b.r].col, S[b.r].custom, false, S[b.r].aet)}`);
   L.push(`Цвет: ${cl.join('; ')}`);
   for (const k of ['up', 'lo']){
     const fr = M.frames.filter(f => f.k === k); if (!fr.length) continue;
@@ -1624,6 +1640,7 @@ function syncVis(){
   $('#glueHint').textContent = `${(GL.mount[S.glue.mount] || GL.mount[1]).hint} ${(GL.joint[S.glue.joint] || GL.joint[1]).hint}`;
   for (const b of $$('[data-add]')) b.disabled = S.ops.length >= 12;
   for (const b of $$('#mcol button')) b.setAttribute('aria-pressed', b.dataset.v === S.mcol);
+  for (const el of $$('.colsel')) el.hidden = !PARTS[el.dataset.part].on();
   for (const k of Object.keys(PAL)) syncPaint(k);
   $('#undo').disabled = hist.length < 2;
 }
@@ -1632,8 +1649,15 @@ function syncVis(){
 const PAL = {
   wall:{of:'стены', on:() => true, get:() => S.wall, set:c => { S.wall = c; }},
   mol:{of:'молдингов', on:() => S.mcol === 'aet', get:() => S.maet, set:c => { S.maet = c; }},
-  corn:{of:'карниза', on:() => S.corn.on && S.corn.col === 'aet', get:() => S.corn.aet, set:c => { S.corn.aet = c; }},
-  base:{of:'плинтуса', on:() => S.base.on && S.base.col === 'aet', get:() => S.base.aet, set:c => { S.base.aet = c; }}};
+};
+// Parts that follow the moldings' colour until they get one of their own.
+const PARTS = {
+  inner:{of:'внутренних рамок', on:() => ['up', 'lo'].some(k => (k === 'up' || S.rail.on) && num(S[k].n) > 0 && num(S[k].nest) > 1)},
+  casing:{of:'наличника', on:() => S.casing.on},
+  corn:{of:'карниза', on:() => S.corn.on},
+  base:{of:'плинтуса', on:() => S.base.on},
+  rail:{of:'разделителя', on:() => S.rail.on}};
+for (const [k, p] of Object.entries(PARTS)) PAL[k] = {of:p.of, on:() => p.on() && S[k].col === 'aet', get:() => S[k].aet, set:c => { S[k].aet = c; }};
 // Name of the chosen shade; when the shade changes (undo, loaded layout) and is out of sight, the list scrolls to it.
 const palShown = {};
 function syncPaint(k){
@@ -1651,14 +1675,28 @@ function syncPaint(k){
   if (top < box.scrollTop || bot > box.scrollTop + box.clientHeight) box.scrollTop = Math.max(0, b.offsetTop - box.clientHeight / 2);
 }
 
-/* frame bar above the wall: shows the main tier, edits every tier at once */
+/* Frame bar above the wall: shows the main tier. Profiles, nesting and gaps go to every tier at once;
+   corners go to every tier too, unless there are frames both above and below the divider: then each side has its own. */
+const twoTiers = () => S.rail.on && num(S.up.n) > 0 && num(S.lo.n) > 0;
+const CORF = [['cor', 'pid', 'frame'], ['icor', 'ipid', 'inner'], ['icor2', 'ipid2', 'inner2']];
+function fillCor(sel, T, f, p){
+  if (sel === document.activeElement) return;
+  const ch = corChoices(p), key = `${p?.id}|${ch.length}|${catList().length}`;
+  if (sel.dataset.key !== key){ sel.innerHTML = corOpts(p); sel.dataset.key = key; }
+  sel.value = ch.includes(T[f]) ? T[f] : '';
+}
 const barTier = () => num(S.up.n) > 0 || !S.rail.on ? 'up' : 'lo';
 function syncBar(){
   const k = barTier(), T = S[k], n = clamp(Math.round(num(T.nest)) || 1, 1, 3);
   for (const b of $$('#fbNest button')) b.setAttribute('aria-pressed', String(n) === b.dataset.v);
   for (const el of $$('#fbar [data-fblv]')) el.hidden = n < num(el.dataset.fblv);
   $('#fb-l1').textContent = n > 1 ? 'Наружная рамка' : 'Профиль рамки';
-  $('#fb-l2').textContent = n > 1 ? 'Углы наружной' : 'Углы рамки';
+  const two = twoTiers(), nl = clamp(Math.round(num(S.lo.nest)) || 1, 1, 3), up = two ? ' сверху' : '';
+  $('#fb-l2').textContent = n > 1 ? `Углы наружной${up}` : two ? 'Углы рамок сверху' : 'Углы рамки';
+  $('#fb-l3').textContent = `Углы внутренней${up}`; $('#fb-l4').textContent = `Углы третьей${up}`;
+  $('#fb-l5').textContent = nl > 1 ? 'Углы наружной снизу' : 'Углы рамок снизу';
+  $('#fbTwo').hidden = !S.rail.on;
+  for (const el of $$('#fbTwo [data-low]')) el.hidden = !two || nl < num(el.dataset.low);
   let fill = false;
   for (const el of $$('#fbar [data-fb]')){
     const f = el.dataset.fb;
@@ -1667,23 +1705,21 @@ function syncBar(){
   }
   if (fill) fillSelects();
   let hasCor = false;
-  [['cor', 'pid', 'frame'], ['icor', 'ipid', 'inner'], ['icor2', 'ipid2', 'inner2']].forEach(([f, pf, role], i) => {
-    const sel = $(`#fb-${f}`), p = pick(T[pf], role), ch = corChoices(p);
-    if (i < n && ch.includes(T[f])) hasCor = true;
-    if (sel === document.activeElement) return;
-    const key = `${p?.id}|${ch.length}|${catList().length}`;
-    if (sel.dataset.key !== key){ sel.innerHTML = corOpts(p); sel.dataset.key = key; }
-    sel.value = ch.includes(T[f]) ? T[f] : '';
+  CORF.forEach(([f, pf, role], i) => {
+    const p = pick(T[pf], role), q = pick(S.lo[pf], role);
+    if ((i < n && corChoices(p).includes(T[f])) || (two && i < nl && corChoices(q).includes(S.lo[f]))) hasCor = true;
+    fillCor($(`#fb-${f}`), T, f, p); fillCor($(`#fbl-${f}`), S.lo, f, q);
   });
-  const lvF = [['pid', 'cor'], ['ipid', 'icor'], ['ipid2', 'icor2']].slice(0, n).flat();
+  const lvF = CORF.slice(0, n).map(([, pf]) => pf);
   const tiers = ['up', 'lo'].filter(t => (t === 'up' || S.rail.on) && num(S[t].n) > 0), diff = tiers.some(t => num(S[t].nest) !== n || lvF.some(f => String(S[t][f]) !== String(T[f])));
   const h = $('#fb-hint');
   h.hidden = !(n > 1 || diff || hasCor);
-  h.textContent = diff ? 'Ярусы сейчас настроены по-разному — изменение здесь применится к обоим. Тонкая настройка каждого яруса — в параметрах ниже.'
+  h.textContent = diff ? 'Ярусы сейчас из разных профилей — профиль, выбранный здесь, применится к обоим. Тонкая настройка каждого яруса — в параметрах ниже.'
     : (n > 1 ? `Внутри каждой рамки — вторая${n > 2 ? ' и третья' : ''} из другого профиля. ${S.rail.on ? 'Применяется к обоим ярусам. ' : ''}` : '')
-      + (hasCor ? 'Угловые элементы стоят в каждом углу, молдинг к ним режут прямо, без запила.' : '');
+      + (hasCor ? 'К угловым элементам молдинг режут прямо, без запила.' : '');
 }
 function barSet(f, v){ for (const t of ['up', 'lo']) S[t][f] = v; }
+const barCor = (f, v) => { if (twoTiers()) S.up[f] = v; else barSet(f, v); };
 const LVL = {pid:['cor', 'frame'], ipid:['icor', 'inner'], ipid2:['icor2', 'inner2']};
 /* After a profile change in tier t: corners that were on stay on, with the new profile's own elements. */
 function keepCor(t, pf){
@@ -1693,11 +1729,8 @@ function keepCor(t, pf){
 /* corner selects of each tier in the panel: the lower tier may go without corners while the upper has them */
 function syncTierCor(){
   for (const sel of $$('#tiers select[data-cp]')){
-    const [k, f] = sel.dataset.k.split('.'), p = pick(S[k][sel.dataset.cp], sel.dataset.role), ch = corChoices(p);
-    if (sel === document.activeElement) continue;
-    const key = `${p?.id}|${ch.length}|${catList().length}`;
-    if (sel.dataset.key !== key){ sel.innerHTML = corOpts(p); sel.dataset.key = key; }
-    sel.value = ch.includes(S[k][f]) ? S[k][f] : '';
+    const [k, f] = sel.dataset.k.split('.'), p = pick(S[k][sel.dataset.cp], sel.dataset.role);
+    fillCor(sel, S[k], f, p);
   }
 }
 
@@ -1820,6 +1853,10 @@ $('#tiers').innerHTML = tierHTML('up', 'Рамки — верхний ярус')
 const palHTML = AETG.map((g, gi) => { const a = AET.filter(x => x[3] === gi);
   return `<h4>${g} · ${a.length}</h4><div class="palg">` + a.map(([n, name, c]) => { const t = (n ? n + '. ' : '') + name;
     return `<button type="button" data-c="${c}" style="background:${c};color:${lum(c) > .4 ? 'rgb(20 22 25/.72)' : 'rgb(255 255 255/.88)'}" aria-label="${t}" title="${t}">${n}</button>`; }).join('') + '</div>'; }).join('');
+for (const el of $$('.colsel')){ const k = el.dataset.part, of = PARTS[k].of;
+  el.innerHTML = `<div class="lab">Цвет ${of}</div><div class="seg" data-col="${k}" role="group" aria-label="Цвет ${of}">`
+    + [['mol', 'Как молдинги'], ['white', 'Белый'], ['wall', 'В цвет стены'], ['aet', '<i></i>Палитра Aeterna']].map(([v, t]) => `<button type="button" data-v="${v}">${t}</button>`).join('')
+    + `<span class="own"><button type="button" data-v="custom">Свой</button><input type="color" id="i-${k}-custom" data-k="${k}.custom" aria-label="Свой цвет ${of}"></span></div><div class="palbox" data-pal="${k}" hidden></div>`; }
 for (const bx of $$('.palbox')) bx.innerHTML = `<div class="palsel" aria-live="polite"></div><div class="pal" role="group" aria-label="Цвет ${PAL[bx.dataset.pal].of}: оттенки Aeterna по номерам">${palHTML}</div>`;
 $('#presets').innerHTML = PRESETS.map(p => `<button type="button" data-p="${p.id}">${p.name}</button>`).join('');
 
@@ -1838,7 +1875,8 @@ panel.addEventListener('input', e => {
   setPath(S, k, v);
   if (k === 'mcustom') S.mcol = 'custom';
   const lv = /^(up|lo)\.(pid|ipid|ipid2)$/.exec(k); if (lv) keepCor(lv[1], lv[2]);
-  if (k === 'corn.custom' || k === 'base.custom') S[k.split('.')[0]].col = 'custom';
+  if (el.dataset.def) fillSelects();   // the bar above the wall shows the same profiles
+  const pt = k.split('.'); if (pt[1] === 'custom' && has(PARTS, pt[0])) S[pt[0]].col = 'custom';
   update();
 });
 panel.addEventListener('change', e => { if (e.target.dataset.k) commit(); });
@@ -1877,15 +1915,29 @@ fbar.addEventListener('click', e => {
   barSet('nest', num(b.dataset.v)); syncInputs(); update(); commit();
 });
 fbar.addEventListener('input', e => {
-  const el = e.target, f = el.dataset.fb; if (!f) return;
+  const el = e.target, f = el.dataset.fb, fl = el.dataset.fbl;
+  if (el.id === 'fb-rail'){ S.rail.pid = el.value; syncInputs(); update(); return; }
+  if (fl){   // corners below the divider; a profile with corner elements goes to the lower tier only
+    const q = el.value.startsWith('mol:') && catList().find(x => x.id === el.value.slice(4));
+    if (q){ S.lo[CORF.find(c => c[0] === fl)[1]] = q.id; S.lo[fl] = corChoices(q)[0] || ''; el.blur(); } else S.lo[fl] = el.value;
+    syncInputs(); update(); return;
+  }
+  if (!f) return;
   if (el.type === 'number'){ if (el.value === '') return; barSet(f, Math.max(0, num(el.value))); }
   else if (/cor/.test(f) && el.value.startsWith('mol:')){   // switch to a profile that has corner elements
-    const q = catList().find(x => x.id === el.value.slice(4)); if (q){ barSet({cor:'pid', icor:'ipid', icor2:'ipid2'}[f], q.id); barSet(f, corChoices(q)[0] || ''); }
+    const q = catList().find(x => x.id === el.value.slice(4)); if (q){ const pf = CORF.find(c => c[0] === f)[1]; barSet(pf, q.id); barCor(f, corChoices(q)[0] || ''); keepCor('lo', pf); }
     el.blur();
-  } else { barSet(f, el.value); if (has(LVL, f)) for (const t of ['up', 'lo']) keepCor(t, f); }
+  } else if (/cor/.test(f)) barCor(f, el.value);
+  else { barSet(f, el.value); if (has(LVL, f)) for (const t of ['up', 'lo']) keepCor(t, f); }
   syncInputs(); update();
 });
-fbar.addEventListener('change', e => { if (e.target.dataset.fb) commit(); });
+fbar.addEventListener('change', e => { if (e.target.dataset.fb || e.target.dataset.fbl || e.target.id === 'fb-rail') commit(); });
+/* A tap on the divider, the cornice or the skirting in the drawing opens its list of profiles. */
+$('#svg').addEventListener('click', e => {
+  const h = e.target.closest('[data-hit]'); if (!h) return;
+  const sel = $({rail:'#fb-rail', corn:'#i-corn-pid', base:'#i-base-pid'}[h.dataset.hit]);
+  sel.scrollIntoView({block:'nearest'}); sel.focus(); try { sel.showPicker?.(); } catch {}
+});
 $('#undo').addEventListener('click', undo);
 addEventListener('keydown', e => {
   if ((e.ctrlKey || e.metaKey) && !e.shiftKey && e.code === 'KeyZ' && !/INPUT|TEXTAREA|SELECT/.test(document.activeElement?.tagName || '') && !$('#v-plan').hidden){ e.preventDefault(); undo(); }
